@@ -1,0 +1,23 @@
+﻿<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>BJ2 管理员入口</title>
+    <link rel="stylesheet" href="auth.css" />
+  </head>
+  <body>
+    <main class="auth-page">
+      <section class="auth-card">
+        <h1>管理员入口</h1>
+        <p>仅管理员账号可访问后台管理页面</p>
+        <label>用户名<input id="username" placeholder="管理员账号" value="admin" /></label>
+        <label>密码<input id="password" type="password" placeholder="管理员密码" /></label>
+        <button id="adminLoginBtn" class="btn primary">登录后台</button>
+        <div id="msg" class="msg"></div>
+        <div class="links"><a href="/login.html">返回普通登录</a></div>
+      </section>
+    </main>
+    <script src="admin-login.js"></script>
+  </body>
+</html>

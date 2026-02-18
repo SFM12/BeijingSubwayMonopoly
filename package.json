@@ -1,0 +1,12 @@
+﻿{
+  "name": "bj2-monopoly-online",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "start": "node server.js",
+    "audit:cards": "node scripts/card_audit.js"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  }
+}

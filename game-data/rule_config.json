@@ -1,0 +1,22 @@
+{
+  "config_id": "bj2_default_v1",
+  "min_players": 2,
+  "max_players": 4,
+  "starting_cash": 2000,
+  "pass_start_reward": 2000,
+  "dice_count": 2,
+  "turn_timeout_sec": 30,
+  "bankruptcy_mode": "eliminate",
+  "win_condition": {
+    "type": "time_limit",
+    "time_limit_min": 30
+  },
+  "trade_enabled": false,
+  "auction_enabled": false,
+  "building_enabled": true,
+  "jail_rules": {
+    "can_pay_to_leave": true,
+    "leave_fee": 500,
+    "max_hold_turns": 1
+  }
+}

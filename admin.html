@@ -1,0 +1,112 @@
+﻿<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>BJ2 后台管理</title>
+    <script src="auth-guard.js"></script>
+    <link rel="stylesheet" href="lobby.css" />
+  </head>
+  <body>
+    <div class="lobby-page">
+      <header class="hero">
+        <div>
+          <h1>BJ2 后台管理</h1>
+          <p>仅管理员可访问</p>
+        </div>
+        <div class="hero-actions">
+          <a class="btn ghost" href="/mode.html">返回模式选择</a>
+        </div>
+      </header>
+
+      <section class="panel glass">
+        <div id="status">加载中...</div>
+        <div class="row"><button id="refreshBtn" class="btn">刷新</button></div>
+      </section>
+
+      <section class="panel glass">
+        <div class="admin-tabs">
+          <button class="btn tab-btn active" data-tab="system">系统设置</button>
+          <button class="btn tab-btn" data-tab="calibration">坐标调试</button>
+          <button class="btn tab-btn" data-tab="invites">邀请码</button>
+          <button class="btn tab-btn" data-tab="users">用户管理</button>
+          <button class="btn tab-btn" data-tab="rooms">房间管理</button>
+        </div>
+
+        <div id="tab-system" class="admin-tab">
+          <h2>系统设置</h2>
+          <div class="row">
+            <label style="width:auto;">调试模式</label>
+            <input id="debugModeSwitch" type="checkbox" />
+          </div>
+          <div class="small">开启后，单机/联机游戏页会显示调试工具。入口只可后台控制。</div>
+          <div class="row" style="margin-top:10px;">
+            <button id="saveSystemBtn" class="btn primary">保存系统设置</button>
+          </div>
+        </div>
+
+        <div id="tab-calibration" class="admin-tab hidden">
+          <h2>全局格子坐标调试</h2>
+          <div class="small">直接在底图上拖拽白色圆点，完成后保存为全局坐标，所有玩家自动同步。</div>
+          <div class="calib-toolbar">
+            <button id="calibResetBtn" class="btn">重置为默认</button>
+            <button id="calibSaveBtn" class="btn primary">保存全局坐标</button>
+          </div>
+          <div class="calib-admin-wrap">
+            <div class="calib-admin-board" id="calibBoard">
+              <img id="calibBg" src="/assets/board.jpg" alt="board" />
+              <div id="calibLayer"></div>
+            </div>
+            <div class="calib-admin-list" id="calibList"></div>
+          </div>
+          <details style="margin-top:10px;">
+            <summary>查看/编辑 JSON</summary>
+            <textarea id="boardPointsInput" style="width:100%; min-height:180px; border:1px solid #dde3ee; border-radius:10px; padding:10px; font-family:ui-monospace,Consolas,monospace;"></textarea>
+          </details>
+        </div>
+
+        <div id="tab-invites" class="admin-tab hidden">
+          <h2>邀请码管理</h2>
+          <div class="row wrap">
+            <label style="width:auto;">生成数量</label>
+            <input id="inviteCountInput" type="number" min="1" max="200" value="20" style="max-width:120px;" />
+            <label style="width:auto;">每码可用次数</label>
+            <input id="inviteMaxUsesInput" type="number" min="1" max="9999" value="1" style="max-width:120px;" />
+            <label style="width:auto;">过期天数(0=不过期)</label>
+            <input id="inviteExpiresDaysInput" type="number" min="0" max="3650" value="0" style="max-width:150px;" />
+            <button id="inviteGenBtn" class="btn primary">生成邀请码</button>
+          </div>
+          <div id="inviteGenResult" class="small" style="margin-top:8px;"></div>
+          <div id="invites" class="list"></div>
+          <div class="row" style="justify-content:flex-end;">
+            <button id="invitesPrevBtn" class="btn">上一页</button>
+            <div id="invitesPageText" class="small" style="padding:0 8px;"></div>
+            <button id="invitesNextBtn" class="btn">下一页</button>
+          </div>
+        </div>
+
+        <div id="tab-users" class="admin-tab hidden">
+          <h2>用户管理</h2>
+          <div class="small">可在用户行中直接重置密码。</div>
+          <div id="users" class="list"></div>
+          <div class="row" style="justify-content:flex-end;">
+            <button id="usersPrevBtn" class="btn">上一页</button>
+            <div id="usersPageText" class="small" style="padding:0 8px;"></div>
+            <button id="usersNextBtn" class="btn">下一页</button>
+          </div>
+        </div>
+
+        <div id="tab-rooms" class="admin-tab hidden">
+          <h2>房间管理</h2>
+          <div id="rooms" class="list"></div>
+          <div class="row" style="justify-content:flex-end;">
+            <button id="roomsPrevBtn" class="btn">上一页</button>
+            <div id="roomsPageText" class="small" style="padding:0 8px;"></div>
+            <button id="roomsNextBtn" class="btn">下一页</button>
+          </div>
+        </div>
+      </section>
+    </div>
+    <script src="admin.js"></script>
+  </body>
+</html>

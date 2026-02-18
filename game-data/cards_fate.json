@@ -1,0 +1,380 @@
+{
+  "deck_id": "fate_v1",
+  "name": "Destiny Cards",
+  "shuffle_on_start": true,
+  "cards": [
+    {
+      "id": "fate_20",
+      "code": "BJ2-MY-20",
+      "name": "????",
+      "desc": "??????1????????????????2500?????????????Tips???????",
+      "timing": "ON_DRAW",
+      "enabled": true,
+      "effects": [
+        {
+          "op": "ROLL_AND_BRANCH",
+          "dice": 1,
+          "branches": [
+            {
+              "condition": {
+                "type": "eq",
+                "value": 1
+              },
+              "effects": [
+                {
+                  "op": "GAIN_PROPERTY",
+                  "tile_id": "tile_changchunjie",
+                  "force_transfer": true,
+                  "clear_buildings": true
+                }
+              ]
+            },
+            {
+              "condition": {
+                "type": "else"
+              },
+              "effects": [
+                {
+                  "op": "MONEY_CHANGE",
+                  "target": "self",
+                  "amount": -2500
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "fate_19",
+      "code": "BJ2-MY-19",
+      "name": "????",
+      "desc": "????????Tips????????",
+      "timing": "ON_DRAW",
+      "enabled": true,
+      "effects": [
+        {
+          "op": "MOVE_TO_TILE",
+          "tile_id": "tile_jianguomen",
+          "grant_pass_reward": false,
+          "resolve_landing": true
+        }
+      ]
+    },
+    {
+      "id": "fate_18",
+      "code": "BJ2-MY-18",
+      "name": "???????",
+      "desc": "??????2??7????5000??Tips??????????",
+      "timing": "ON_DRAW",
+      "enabled": true,
+      "effects": [
+        {
+          "op": "ROLL_AND_BRANCH",
+          "dice": 2,
+          "branches": [
+            {
+              "condition": {
+                "type": "in",
+                "values": [
+                  2,
+                  7
+                ]
+              },
+              "effects": [
+                {
+                  "op": "MONEY_CHANGE",
+                  "target": "self",
+                  "amount": 5000
+                }
+              ]
+            },
+            {
+              "condition": {
+                "type": "else"
+              },
+              "effects": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "fate_17",
+      "code": "BJ2-MY-17",
+      "name": "?????",
+      "desc": "????????500?????????????????????????Tips?????????",
+      "timing": "ON_DRAW",
+      "enabled": true,
+      "effects": [
+        {
+          "op": "ROLL_AND_BRANCH",
+          "dice": 1,
+          "branches": [
+            {
+              "condition": {
+                "type": "else"
+              },
+              "effects": [
+                {
+                  "op": "OPTION_PAY_TO_GAIN_PROPERTY_BY_LAST_ROLL",
+                  "multiplier": 500,
+                  "tile_id": "tile_hepingmen",
+                  "force_transfer": true,
+                  "clear_buildings": true
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "fate_16",
+      "code": "BJ2-MY-16",
+      "name": "?????????",
+      "desc": "??5000??????????Tips????????",
+      "timing": "ON_DRAW",
+      "enabled": true,
+      "effects": [
+        {
+          "op": "MONEY_CHANGE",
+          "target": "self",
+          "amount": 5000
+        },
+        {
+          "op": "MOVE_TO_TILE",
+          "tile_id": "tile_chongwenmen",
+          "grant_pass_reward": false,
+          "resolve_landing": true
+        }
+      ]
+    },
+    {
+      "id": "fate_15",
+      "code": "BJ2-MY-15",
+      "name": "???????",
+      "desc": "??3000??Tips??????????",
+      "timing": "ON_DRAW",
+      "enabled": true,
+      "effects": [
+        {
+          "op": "MONEY_CHANGE",
+          "target": "self",
+          "amount": -3000
+        }
+      ]
+    },
+    {
+      "id": "fate_14",
+      "code": "BJ2-MY-14",
+      "name": "401?402",
+      "desc": "???????????????????????????Tips?2???????",
+      "timing": "ON_DRAW",
+      "enabled": true,
+      "effects": [
+        {
+          "op": "GAIN_PROPERTY",
+          "tile_id": "tile_fuxingmen",
+          "force_transfer": true,
+          "clear_buildings": true
+        }
+      ]
+    },
+    {
+      "id": "fate_13",
+      "code": "BJ2-MY-13",
+      "name": "??????",
+      "desc": "????????????????????1000??????????Tips??????????",
+      "timing": "ON_DRAW",
+      "enabled": true,
+      "effects": [
+        {
+          "op": "EXTERNAL_QUERY_MONEY",
+          "multiplier": 1000,
+          "query_key": "guoan_last_match_goals"
+        }
+      ]
+    },
+    {
+      "id": "fate_12",
+      "code": "BJ2-MY-12",
+      "name": "????????????",
+      "desc": "???????????????Tips?????????",
+      "timing": "ON_DRAW",
+      "enabled": true,
+      "effects": [
+        {
+          "op": "GO_TO_PENALTY",
+          "tile_id": "tile_temp_parking",
+          "skip_turns": 1,
+          "fine": 0
+        }
+      ]
+    },
+    {
+      "id": "fate_11",
+      "code": "BJ2-MY-11",
+      "name": "?????",
+      "desc": "??4000??Tips??????2???????",
+      "timing": "ON_DRAW",
+      "enabled": true,
+      "effects": [
+        {
+          "op": "MONEY_CHANGE",
+          "target": "self",
+          "amount": -4000
+        }
+      ]
+    },
+    {
+      "id": "fate_10",
+      "code": "BJ2-MY-10",
+      "name": "?????XJ003??",
+      "desc": "?????Tips????XJ003???",
+      "timing": "ON_DRAW",
+      "enabled": true,
+      "effects": [
+        {
+          "op": "SKIP_TURNS",
+          "target": "self",
+          "turns": 1
+        }
+      ]
+    },
+    {
+      "id": "fate_09",
+      "code": "BJ2-MY-09",
+      "name": "???????",
+      "desc": "???????????????????Tips??????????",
+      "timing": "ON_DRAW",
+      "enabled": true,
+      "effects": [
+        {
+          "op": "ADD_TEMP_RULE",
+          "rule_key": "reverse_until_start_once",
+          "duration_turns": 999
+        }
+      ]
+    },
+    {
+      "id": "fate_08",
+      "code": "BJ2-MY-08",
+      "name": "????",
+      "desc": "???????????????????Tips???????",
+      "timing": "ON_DRAW",
+      "enabled": true,
+      "effects": [
+        {
+          "op": "GAIN_PROPERTY_IF_UNOWNED",
+          "tile_id": "tile_qianmen"
+        }
+      ]
+    },
+    {
+      "id": "fate_07",
+      "code": "BJ2-MY-07",
+      "name": "????",
+      "desc": "??????????Tips?2??????????",
+      "timing": "ON_DRAW",
+      "enabled": true,
+      "effects": [
+        {
+          "op": "REVERSE_DIRECTION",
+          "scope": "global"
+        }
+      ]
+    },
+    {
+      "id": "fate_06",
+      "code": "BJ2-MY-06",
+      "name": "????",
+      "desc": "???????????????????Tips???????????",
+      "timing": "ON_DRAW",
+      "enabled": true,
+      "effects": [
+        {
+          "op": "REMOVE_PROPERTY",
+          "fallback_target": "richest_assets"
+        }
+      ]
+    },
+    {
+      "id": "fate_05",
+      "code": "BJ2-MY-05",
+      "name": "??????",
+      "desc": "??1000??Tips?2???????",
+      "timing": "ON_DRAW",
+      "enabled": true,
+      "effects": [
+        {
+          "op": "MONEY_CHANGE",
+          "target": "self",
+          "amount": 1000
+        }
+      ]
+    },
+    {
+      "id": "fate_04",
+      "code": "BJ2-MY-04",
+      "name": "??????????",
+      "desc": "????????????????Tips??????????",
+      "timing": "ON_DRAW",
+      "enabled": true,
+      "effects": [
+        {
+          "op": "GO_TO_PENALTY",
+          "tile_id": "tile_start",
+          "skip_turns": 1,
+          "fine": 0,
+          "grant_pass_reward": false
+        }
+      ]
+    },
+    {
+      "id": "fate_03",
+      "code": "BJ2-MY-03",
+      "name": "????????",
+      "desc": "????????????????Tips?2023???????",
+      "timing": "ON_DRAW",
+      "enabled": true,
+      "effects": [
+        {
+          "op": "HALVE_CASH",
+          "target": "self"
+        }
+      ]
+    },
+    {
+      "id": "fate_02",
+      "code": "BJ2-MY-02",
+      "name": "??????????????",
+      "desc": "??2000??Tips????????????",
+      "timing": "ON_DRAW",
+      "enabled": true,
+      "effects": [
+        {
+          "op": "MONEY_CHANGE",
+          "target": "self",
+          "amount": 2000
+        }
+      ]
+    },
+    {
+      "id": "fate_01",
+      "code": "BJ2-MY-01",
+      "name": "??????",
+      "desc": "???????????1000??Tips??????????",
+      "timing": "ON_DRAW",
+      "enabled": true,
+      "effects": [
+        {
+          "op": "GO_TO_PENALTY",
+          "tile_id": "tile_police_room",
+          "skip_turns": 1,
+          "fine": 1000
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,135 @@
+﻿<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>BJ2 大富翁 · 单机</title>
+    <script src="auth-guard.js"></script>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div class="app">
+      <header class="topbar">
+        <div>
+          <h1>BJ2 大富翁</h1>
+          <p class="sub">单机模式 · 北京地铁二号线模拟桌游</p>
+        </div>
+        <div class="topbar-right">
+          <div id="metaText" class="meta"></div>
+          <button id="quitGameBtn" class="btn">退出游戏</button>
+          <a href="/mode.html" class="btn mode-btn">模式选择</a>
+          <button id="gameSettingsBtn" class="icon-btn hidden" title="游戏设置">⚙</button>
+        </div>
+      </header>
+
+      <section id="setupPanel" class="setup-panel">
+        <div class="setup-head">
+          <h2>开始新对局</h2>
+          <p>设置对局规则后开始游戏</p>
+        </div>
+        <label for="humanName">真人玩家</label>
+        <input id="humanName" value="玩家1" readonly />
+        <input id="playerInput" value="玩家1,AI玩家1,AI玩家2" type="hidden" />
+        <div class="setup-grid">
+          <label>AI玩家数量
+            <input id="aiCount" type="number" min="1" max="4" value="2" />
+          </label>
+          <label>判赢方式
+            <select id="winMode">
+              <option value="eliminate">淘汰制</option>
+              <option value="timer" selected>计时制</option>
+            </select>
+          </label>
+          <label>计时分钟
+            <input id="matchMinutes" type="number" min="3" max="180" value="30" />
+          </label>
+          <label>初始金额
+            <input id="startingCash" type="number" min="0" step="100" value="2000" />
+          </label>
+          <label>过起点奖励
+            <input id="passReward" type="number" min="0" step="100" value="2000" />
+          </label>
+          <label>回合时限（秒）
+            <input id="turnTimeout" type="number" min="10" max="180" value="30" />
+          </label>
+          <label>骰子数量
+            <input id="diceCount" type="number" min="1" max="2" value="2" />
+          </label>
+        </div>
+        <button id="startBtn" class="btn primary">开始游戏</button>
+      </section>
+
+      <main id="gameRoot" class="game hidden">
+        <section class="board-wrap">
+          <div id="boardShell" class="board-shell">
+            <div id="boardMap" class="board-map"></div>
+            <div id="coordLayer" class="coord-layer"></div>
+          </div>
+        </section>
+
+        <aside class="side-panel">
+          <section class="panel-card">
+            <h3>当前操作者</h3>
+            <div id="currentActor" class="actor-box"></div>
+          </section>
+          <section class="panel-card">
+            <h3>操作</h3>
+            <div class="ops-row">
+              <button id="rollBtn" class="btn primary">摇骰子（-）</button>
+              <button id="endTurnBtn" class="btn end-btn">结束回合（+）</button>
+            </div>
+            <div id="turnTimer" class="turn-timer">剩余时间：30s</div>
+            <div id="diceBox" class="dice-box hidden">
+              <div id="dieA" class="die">1</div>
+              <div id="dieB" class="die">1</div>
+              <div id="diceSum" class="dice-sum"></div>
+            </div>
+            <p id="actionHint" class="hint"></p>
+          </section>
+
+          <section class="panel-card">
+            <h3>我的卡片</h3>
+            <div id="walletBox" class="wallet-box"></div>
+            <div class="stack-title">资产卡包</div>
+            <div id="assetBox" class="card-stack"></div>
+            <div class="stack-title">保留手牌</div>
+            <div id="handBox" class="card-stack"></div>
+          </section>
+
+          <section class="panel-card">
+            <h3>玩家状态</h3>
+            <div id="players"></div>
+          </section>
+
+          <section class="panel-card">
+            <h3>日志</h3>
+            <div id="logBox" class="log-box"></div>
+          </section>
+
+          <section id="debugPanel" class="panel-card hidden">
+            <h3>卡牌调试</h3>
+            <div class="debug-row">
+              <select id="debugDeck">
+                <option value="chance">机会牌</option>
+                <option value="fate">命运牌</option>
+              </select>
+              <select id="debugCard"></select>
+            </div>
+            <button id="debugRunBtn" class="btn">对当前玩家触发此牌</button>
+          </section>
+        </aside>
+      </main>
+    </div>
+
+    <div id="toastHost" class="toast-host"></div>
+
+    <div id="modalOverlay" class="modal-overlay hidden">
+      <div class="modal-card">
+        <button id="modalClose" class="modal-close">×</button>
+        <div id="modalBody"></div>
+      </div>
+    </div>
+
+    <script src="app.js"></script>
+  </body>
+</html>

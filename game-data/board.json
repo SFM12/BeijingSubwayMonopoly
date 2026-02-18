@@ -1,0 +1,1005 @@
+{
+  "board_id": "bj2_line2_v1",
+  "name": "BJ2??? - ???????",
+  "start_tile_id": "tile_start",
+  "tiles": [
+    {
+      "id": "tile_start",
+      "index": 0,
+      "name": "Taipinghu Depot (Start)",
+      "type": "start",
+      "pass_reward": 2000,
+      "stop_effects": []
+    },
+    {
+      "id": "tile_jishuitan",
+      "index": 1,
+      "name": "Jishuitan",
+      "type": "property",
+      "pass_reward": 0,
+      "property": {
+        "price": 1000,
+        "base_rent": 100,
+        "group": "group_north",
+        "upgrade_levels": [
+          {
+            "level": 1,
+            "name": "1???",
+            "cost": 200,
+            "rent": 200
+          },
+          {
+            "level": 2,
+            "name": "2???",
+            "cost": 200,
+            "rent": 400
+          },
+          {
+            "level": 3,
+            "name": "3???",
+            "cost": 200,
+            "rent": 600
+          },
+          {
+            "level": 4,
+            "name": "4???",
+            "cost": 200,
+            "rent": 800
+          },
+          {
+            "level": 5,
+            "name": "1???",
+            "cost": 400,
+            "rent": 1200
+          }
+        ],
+        "mortgage_value": 500
+      },
+      "stop_effects": []
+    },
+    {
+      "id": "tile_chance_northwest",
+      "index": 2,
+      "name": "Chance",
+      "type": "chance",
+      "pass_reward": 0,
+      "stop_effects": [
+        {
+          "op": "DRAW_CARD",
+          "deck": "chance",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "tile_gulou_dajie",
+      "index": 3,
+      "name": "Gulou Dajie",
+      "type": "property",
+      "pass_reward": 0,
+      "property": {
+        "price": 1400,
+        "base_rent": 150,
+        "group": "group_north",
+        "upgrade_levels": [
+          {
+            "level": 1,
+            "name": "1???",
+            "cost": 250,
+            "rent": 300
+          },
+          {
+            "level": 2,
+            "name": "2???",
+            "cost": 250,
+            "rent": 600
+          },
+          {
+            "level": 3,
+            "name": "3???",
+            "cost": 250,
+            "rent": 900
+          },
+          {
+            "level": 4,
+            "name": "4???",
+            "cost": 250,
+            "rent": 1200
+          },
+          {
+            "level": 5,
+            "name": "1???",
+            "cost": 450,
+            "rent": 1600
+          }
+        ],
+        "mortgage_value": 700
+      },
+      "stop_effects": []
+    },
+    {
+      "id": "tile_overtime_fare",
+      "index": 4,
+      "name": "Overtime Fare",
+      "type": "tax",
+      "pass_reward": 0,
+      "tax": {
+        "amount": 1000
+      },
+      "stop_effects": [
+        {
+          "op": "MONEY_CHANGE",
+          "target": "self",
+          "amount": -1000,
+          "reason": "Penalty fee"
+        }
+      ]
+    },
+    {
+      "id": "tile_andingmen",
+      "index": 5,
+      "name": "Andingmen",
+      "type": "property",
+      "pass_reward": 0,
+      "property": {
+        "price": 900,
+        "base_rent": 100,
+        "group": "group_north",
+        "upgrade_levels": [
+          {
+            "level": 1,
+            "name": "1???",
+            "cost": 200,
+            "rent": 200
+          },
+          {
+            "level": 2,
+            "name": "2???",
+            "cost": 200,
+            "rent": 400
+          },
+          {
+            "level": 3,
+            "name": "3???",
+            "cost": 200,
+            "rent": 600
+          },
+          {
+            "level": 4,
+            "name": "4???",
+            "cost": 200,
+            "rent": 800
+          },
+          {
+            "level": 5,
+            "name": "1???",
+            "cost": 400,
+            "rent": 1000
+          }
+        ],
+        "mortgage_value": 450
+      },
+      "stop_effects": []
+    },
+    {
+      "id": "tile_fate_north",
+      "index": 6,
+      "name": "Destiny",
+      "type": "fate",
+      "pass_reward": 0,
+      "stop_effects": [
+        {
+          "op": "DRAW_CARD",
+          "deck": "fate",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "tile_souvenir_shop",
+      "index": 7,
+      "name": "Souvenir Shop",
+      "type": "event",
+      "pass_reward": 0,
+      "stop_effects": [
+        {
+          "op": "MONEY_CHANGE",
+          "target": "self",
+          "amount": -500,
+          "reason": "Reward"
+        }
+      ]
+    },
+    {
+      "id": "tile_yonghegong",
+      "index": 8,
+      "name": "Yonghegong",
+      "type": "property",
+      "pass_reward": 0,
+      "property": {
+        "price": 1600,
+        "base_rent": 150,
+        "group": "group_northeast",
+        "upgrade_levels": [
+          {
+            "level": 1,
+            "name": "1???",
+            "cost": 250,
+            "rent": 300
+          },
+          {
+            "level": 2,
+            "name": "2???",
+            "cost": 250,
+            "rent": 600
+          },
+          {
+            "level": 3,
+            "name": "3???",
+            "cost": 250,
+            "rent": 900
+          },
+          {
+            "level": 4,
+            "name": "4???",
+            "cost": 250,
+            "rent": 1200
+          },
+          {
+            "level": 5,
+            "name": "1???",
+            "cost": 450,
+            "rent": 1750
+          }
+        ],
+        "mortgage_value": 800
+      },
+      "stop_effects": []
+    },
+    {
+      "id": "tile_dongzhimen",
+      "index": 9,
+      "name": "Dongzhimen",
+      "type": "property",
+      "pass_reward": 0,
+      "property": {
+        "price": 1700,
+        "base_rent": 200,
+        "group": "group_northeast",
+        "upgrade_levels": [
+          {
+            "level": 1,
+            "name": "1???",
+            "cost": 300,
+            "rent": 400
+          },
+          {
+            "level": 2,
+            "name": "2???",
+            "cost": 300,
+            "rent": 800
+          },
+          {
+            "level": 3,
+            "name": "3???",
+            "cost": 300,
+            "rent": 1200
+          },
+          {
+            "level": 4,
+            "name": "4???",
+            "cost": 300,
+            "rent": 1600
+          },
+          {
+            "level": 5,
+            "name": "1???",
+            "cost": 500,
+            "rent": 1800
+          }
+        ],
+        "mortgage_value": 850
+      },
+      "stop_effects": []
+    },
+    {
+      "id": "tile_temp_parking",
+      "index": 10,
+      "name": "Temporary Stop",
+      "type": "penalty",
+      "pass_reward": 0,
+      "stop_effects": [
+        {
+          "op": "SKIP_TURNS",
+          "target": "self",
+          "turns": 1,
+          "reason": "Skip turn"
+        }
+      ]
+    },
+    {
+      "id": "tile_fate_northeast",
+      "index": 11,
+      "name": "Destiny",
+      "type": "fate",
+      "pass_reward": 0,
+      "stop_effects": [
+        {
+          "op": "DRAW_CARD",
+          "deck": "fate",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "tile_dongsi_shitiao",
+      "index": 12,
+      "name": "Dongsi Shitiao",
+      "type": "property",
+      "pass_reward": 0,
+      "property": {
+        "price": 1200,
+        "base_rent": 100,
+        "group": "group_northeast",
+        "upgrade_levels": [
+          {
+            "level": 1,
+            "name": "1???",
+            "cost": 200,
+            "rent": 200
+          },
+          {
+            "level": 2,
+            "name": "2???",
+            "cost": 200,
+            "rent": 400
+          },
+          {
+            "level": 3,
+            "name": "3???",
+            "cost": 200,
+            "rent": 600
+          },
+          {
+            "level": 4,
+            "name": "4???",
+            "cost": 200,
+            "rent": 800
+          },
+          {
+            "level": 5,
+            "name": "1???",
+            "cost": 400,
+            "rent": 1300
+          }
+        ],
+        "mortgage_value": 600
+      },
+      "stop_effects": []
+    },
+    {
+      "id": "tile_chaoyangmen",
+      "index": 13,
+      "name": "Chaoyangmen",
+      "type": "property",
+      "pass_reward": 0,
+      "property": {
+        "price": 1500,
+        "base_rent": 150,
+        "group": "group_east",
+        "upgrade_levels": [
+          {
+            "level": 1,
+            "name": "1???",
+            "cost": 250,
+            "rent": 300
+          },
+          {
+            "level": 2,
+            "name": "2???",
+            "cost": 250,
+            "rent": 600
+          },
+          {
+            "level": 3,
+            "name": "3???",
+            "cost": 250,
+            "rent": 900
+          },
+          {
+            "level": 4,
+            "name": "4???",
+            "cost": 250,
+            "rent": 1200
+          },
+          {
+            "level": 5,
+            "name": "1???",
+            "cost": 450,
+            "rent": 1700
+          }
+        ],
+        "mortgage_value": 750
+      },
+      "stop_effects": []
+    },
+    {
+      "id": "tile_jianguomen",
+      "index": 14,
+      "name": "Jianguomen",
+      "type": "property",
+      "pass_reward": 0,
+      "property": {
+        "price": 1500,
+        "base_rent": 200,
+        "group": "group_east",
+        "upgrade_levels": [
+          {
+            "level": 1,
+            "name": "1???",
+            "cost": 300,
+            "rent": 400
+          },
+          {
+            "level": 2,
+            "name": "2???",
+            "cost": 300,
+            "rent": 800
+          },
+          {
+            "level": 3,
+            "name": "3???",
+            "cost": 300,
+            "rent": 1200
+          },
+          {
+            "level": 4,
+            "name": "4???",
+            "cost": 300,
+            "rent": 1600
+          },
+          {
+            "level": 5,
+            "name": "1???",
+            "cost": 500,
+            "rent": 2000
+          }
+        ],
+        "mortgage_value": 950
+      },
+      "stop_effects": []
+    },
+    {
+      "id": "tile_water_meter",
+      "index": 15,
+      "name": "Water Meter",
+      "type": "penalty",
+      "pass_reward": 0,
+      "stop_effects": [
+        {
+          "op": "SKIP_TURNS",
+          "target": "self",
+          "turns": 1,
+          "reason": "Water meter stop"
+        }
+      ]
+    },
+    {
+      "id": "tile_beijingzhan",
+      "index": 16,
+      "name": "Beijing Railway St.",
+      "type": "property",
+      "pass_reward": 0,
+      "property": {
+        "price": 1700,
+        "base_rent": 200,
+        "group": "group_east",
+        "upgrade_levels": [
+          {
+            "level": 1,
+            "name": "1???",
+            "cost": 300,
+            "rent": 400
+          },
+          {
+            "level": 2,
+            "name": "2???",
+            "cost": 300,
+            "rent": 800
+          },
+          {
+            "level": 3,
+            "name": "3???",
+            "cost": 300,
+            "rent": 1200
+          },
+          {
+            "level": 4,
+            "name": "4???",
+            "cost": 300,
+            "rent": 1600
+          },
+          {
+            "level": 5,
+            "name": "1???",
+            "cost": 500,
+            "rent": 1800
+          }
+        ],
+        "mortgage_value": 850
+      },
+      "stop_effects": []
+    },
+    {
+      "id": "tile_chongwenmen",
+      "index": 17,
+      "name": "Chongwenmen",
+      "type": "property",
+      "pass_reward": 0,
+      "property": {
+        "price": 1800,
+        "base_rent": 200,
+        "group": "group_south",
+        "upgrade_levels": [
+          {
+            "level": 1,
+            "name": "1???",
+            "cost": 300,
+            "rent": 400
+          },
+          {
+            "level": 2,
+            "name": "2???",
+            "cost": 300,
+            "rent": 800
+          },
+          {
+            "level": 3,
+            "name": "3???",
+            "cost": 300,
+            "rent": 1200
+          },
+          {
+            "level": 4,
+            "name": "4???",
+            "cost": 300,
+            "rent": 1600
+          },
+          {
+            "level": 5,
+            "name": "1???",
+            "cost": 500,
+            "rent": 1900
+          }
+        ],
+        "mortgage_value": 900
+      },
+      "stop_effects": []
+    },
+    {
+      "id": "tile_chance_east",
+      "index": 18,
+      "name": "Chance",
+      "type": "chance",
+      "pass_reward": 0,
+      "stop_effects": [
+        {
+          "op": "DRAW_CARD",
+          "deck": "chance",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "tile_qianmen",
+      "index": 19,
+      "name": "Qianmen",
+      "type": "property",
+      "pass_reward": 0,
+      "property": {
+        "price": 2200,
+        "base_rent": 250,
+        "group": "group_south",
+        "upgrade_levels": [
+          {
+            "level": 1,
+            "name": "1???",
+            "cost": 400,
+            "rent": 500
+          },
+          {
+            "level": 2,
+            "name": "2???",
+            "cost": 400,
+            "rent": 1000
+          },
+          {
+            "level": 3,
+            "name": "3???",
+            "cost": 400,
+            "rent": 1500
+          },
+          {
+            "level": 4,
+            "name": "4???",
+            "cost": 400,
+            "rent": 2000
+          },
+          {
+            "level": 5,
+            "name": "1???",
+            "cost": 600,
+            "rent": 2300
+          }
+        ],
+        "mortgage_value": 1100
+      },
+      "stop_effects": []
+    },
+    {
+      "id": "tile_hepingmen",
+      "index": 20,
+      "name": "Hepingmen",
+      "type": "property",
+      "pass_reward": 0,
+      "property": {
+        "price": 1200,
+        "base_rent": 150,
+        "group": "group_south",
+        "upgrade_levels": [
+          {
+            "level": 1,
+            "name": "1???",
+            "cost": 250,
+            "rent": 300
+          },
+          {
+            "level": 2,
+            "name": "2???",
+            "cost": 250,
+            "rent": 600
+          },
+          {
+            "level": 3,
+            "name": "3???",
+            "cost": 250,
+            "rent": 900
+          },
+          {
+            "level": 4,
+            "name": "4???",
+            "cost": 250,
+            "rent": 1200
+          },
+          {
+            "level": 5,
+            "name": "1???",
+            "cost": 450,
+            "rent": 1600
+          }
+        ],
+        "mortgage_value": 700
+      },
+      "stop_effects": []
+    },
+    {
+      "id": "tile_fate_south",
+      "index": 21,
+      "name": "Destiny",
+      "type": "fate",
+      "pass_reward": 0,
+      "stop_effects": [
+        {
+          "op": "DRAW_CARD",
+          "deck": "fate",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "tile_xuanwumen",
+      "index": 22,
+      "name": "Xuanwumen",
+      "type": "property",
+      "pass_reward": 0,
+      "property": {
+        "price": 1800,
+        "base_rent": 200,
+        "group": "group_central",
+        "upgrade_levels": [
+          {
+            "level": 1,
+            "name": "1???",
+            "cost": 300,
+            "rent": 400
+          },
+          {
+            "level": 2,
+            "name": "2???",
+            "cost": 300,
+            "rent": 800
+          },
+          {
+            "level": 3,
+            "name": "3???",
+            "cost": 300,
+            "rent": 1200
+          },
+          {
+            "level": 4,
+            "name": "4???",
+            "cost": 300,
+            "rent": 1600
+          },
+          {
+            "level": 5,
+            "name": "1???",
+            "cost": 500,
+            "rent": 1900
+          }
+        ],
+        "mortgage_value": 900
+      },
+      "stop_effects": []
+    },
+    {
+      "id": "tile_changchunjie",
+      "index": 23,
+      "name": "Changchunjie",
+      "type": "property",
+      "pass_reward": 0,
+      "property": {
+        "price": 700,
+        "base_rent": 100,
+        "group": "group_central",
+        "upgrade_levels": [
+          {
+            "level": 1,
+            "name": "1???",
+            "cost": 150,
+            "rent": 200
+          },
+          {
+            "level": 2,
+            "name": "2???",
+            "cost": 150,
+            "rent": 400
+          },
+          {
+            "level": 3,
+            "name": "3???",
+            "cost": 150,
+            "rent": 600
+          },
+          {
+            "level": 4,
+            "name": "4???",
+            "cost": 150,
+            "rent": 800
+          },
+          {
+            "level": 5,
+            "name": "1???",
+            "cost": 300,
+            "rent": 1000
+          }
+        ],
+        "mortgage_value": 350
+      },
+      "stop_effects": []
+    },
+    {
+      "id": "tile_fuxingmen",
+      "index": 24,
+      "name": "Fuxingmen",
+      "type": "property",
+      "pass_reward": 0,
+      "property": {
+        "price": 2000,
+        "base_rent": 200,
+        "group": "group_central",
+        "upgrade_levels": [
+          {
+            "level": 1,
+            "name": "1???",
+            "cost": 350,
+            "rent": 400
+          },
+          {
+            "level": 2,
+            "name": "2???",
+            "cost": 350,
+            "rent": 800
+          },
+          {
+            "level": 3,
+            "name": "3???",
+            "cost": 350,
+            "rent": 1200
+          },
+          {
+            "level": 4,
+            "name": "4???",
+            "cost": 350,
+            "rent": 1600
+          },
+          {
+            "level": 5,
+            "name": "1???",
+            "cost": 550,
+            "rent": 2100
+          }
+        ],
+        "mortgage_value": 1000
+      },
+      "stop_effects": []
+    },
+    {
+      "id": "tile_police_room",
+      "index": 25,
+      "name": "Police Room",
+      "type": "penalty",
+      "pass_reward": 0,
+      "stop_effects": [
+        {
+          "op": "SKIP_TURNS",
+          "target": "self",
+          "turns": 1,
+          "reason": "Police room stop"
+        }
+      ]
+    },
+    {
+      "id": "tile_fuchengmen",
+      "index": 26,
+      "name": "Fuchengmen",
+      "type": "property",
+      "pass_reward": 0,
+      "property": {
+        "price": 1800,
+        "base_rent": 200,
+        "group": "group_west",
+        "upgrade_levels": [
+          {
+            "level": 1,
+            "name": "1???",
+            "cost": 300,
+            "rent": 400
+          },
+          {
+            "level": 2,
+            "name": "2???",
+            "cost": 300,
+            "rent": 800
+          },
+          {
+            "level": 3,
+            "name": "3???",
+            "cost": 300,
+            "rent": 1200
+          },
+          {
+            "level": 4,
+            "name": "4???",
+            "cost": 300,
+            "rent": 1600
+          },
+          {
+            "level": 5,
+            "name": "1???",
+            "cost": 500,
+            "rent": 1900
+          }
+        ],
+        "mortgage_value": 900
+      },
+      "stop_effects": []
+    },
+    {
+      "id": "tile_chegongzhuang",
+      "index": 27,
+      "name": "Chegongzhuang",
+      "type": "property",
+      "pass_reward": 0,
+      "property": {
+        "price": 1400,
+        "base_rent": 150,
+        "group": "group_west",
+        "upgrade_levels": [
+          {
+            "level": 1,
+            "name": "1???",
+            "cost": 250,
+            "rent": 300
+          },
+          {
+            "level": 2,
+            "name": "2???",
+            "cost": 250,
+            "rent": 600
+          },
+          {
+            "level": 3,
+            "name": "3???",
+            "cost": 250,
+            "rent": 900
+          },
+          {
+            "level": 4,
+            "name": "4???",
+            "cost": 250,
+            "rent": 1200
+          },
+          {
+            "level": 5,
+            "name": "1???",
+            "cost": 450,
+            "rent": 1600
+          }
+        ],
+        "mortgage_value": 700
+      },
+      "stop_effects": []
+    },
+    {
+      "id": "tile_chance_west",
+      "index": 28,
+      "name": "Chance",
+      "type": "chance",
+      "pass_reward": 0,
+      "stop_effects": [
+        {
+          "op": "DRAW_CARD",
+          "deck": "chance",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "tile_xizhimen",
+      "index": 29,
+      "name": "Xizhimen",
+      "type": "property",
+      "pass_reward": 0,
+      "property": {
+        "price": 1900,
+        "base_rent": 200,
+        "group": "group_west",
+        "upgrade_levels": [
+          {
+            "level": 1,
+            "name": "1???",
+            "cost": 300,
+            "rent": 400
+          },
+          {
+            "level": 2,
+            "name": "2???",
+            "cost": 300,
+            "rent": 800
+          },
+          {
+            "level": 3,
+            "name": "3???",
+            "cost": 300,
+            "rent": 1200
+          },
+          {
+            "level": 4,
+            "name": "4???",
+            "cost": 300,
+            "rent": 1600
+          },
+          {
+            "level": 5,
+            "name": "1???",
+            "cost": 500,
+            "rent": 2000
+          }
+        ],
+        "mortgage_value": 950
+      },
+      "stop_effects": []
+    }
+  ]
+}

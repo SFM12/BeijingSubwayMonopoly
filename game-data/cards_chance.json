@@ -1,0 +1,469 @@
+{
+  "deck_id": "chance_v1",
+  "name": "Chance Cards",
+  "shuffle_on_start": true,
+  "cards": [
+    {
+      "id": "chance_20",
+      "code": "BJ2-JH-20",
+      "name": "???????",
+      "desc": "????????????????????????????????????????????",
+      "timing": "ON_DRAW",
+      "enabled": true,
+      "effects": [
+        {
+          "op": "ADD_TEMP_RULE",
+          "rule_key": "land_on_xizhimen_jump_jishuitan",
+          "duration_turns": 3
+        }
+      ],
+      "keep_in_hand": true
+    },
+    {
+      "id": "chance_19",
+      "code": "BJ2-JH-19",
+      "name": "??????????",
+      "desc": "??????????????Tips???????1???",
+      "timing": "ON_DRAW",
+      "enabled": true,
+      "effects": [
+        {
+          "op": "EXTRA_ROLL_AND_MOVE",
+          "dice": 1
+        }
+      ]
+    },
+    {
+      "id": "chance_18",
+      "code": "BJ2-JH-18",
+      "name": "?????",
+      "desc": "?????????????????????Tips??????????",
+      "timing": "ON_DRAW",
+      "enabled": true,
+      "effects": [
+        {
+          "op": "GAIN_PROPERTY",
+          "tile_id": "tile_xuanwumen",
+          "force_transfer": true,
+          "clear_buildings": true
+        }
+      ]
+    },
+    {
+      "id": "chance_17",
+      "code": "BJ2-JH-17",
+      "name": "?????",
+      "desc": "????????????????????????3000????????Tips???????",
+      "timing": "ON_DRAW",
+      "enabled": true,
+      "effects": [
+        {
+          "op": "DUEL_WITH_RICHEST",
+          "reward_amount": 3000,
+          "move_winner_to_tile": "tile_xizhimen"
+        }
+      ]
+    },
+    {
+      "id": "chance_16",
+      "code": "BJ2-JH-16",
+      "name": "???????",
+      "desc": "???????????????????????????Tips???????",
+      "timing": "ON_DRAW",
+      "enabled": true,
+      "effects": [
+        {
+          "op": "ROLL_AND_BRANCH",
+          "dice": 1,
+          "branches": [
+            {
+              "condition": {
+                "type": "even"
+              },
+              "effects": [
+                {
+                  "op": "GAIN_PROPERTY",
+                  "tile_id": "tile_fuchengmen",
+                  "force_transfer": true,
+                  "clear_buildings": true
+                }
+              ]
+            },
+            {
+              "condition": {
+                "type": "else"
+              },
+              "effects": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "chance_15",
+      "code": "BJ2-JH-15",
+      "name": "???",
+      "desc": "???????500???Tips????????????",
+      "timing": "ON_DRAW",
+      "enabled": true,
+      "effects": [
+        {
+          "op": "MONEY_CHANGE_BY_DICE",
+          "target": "self",
+          "multiplier": 500,
+          "dice": 1
+        }
+      ]
+    },
+    {
+      "id": "chance_14",
+      "code": "BJ2-JH-14",
+      "name": "???????",
+      "desc": "???????????6?12??5000????1000?Tips??????????",
+      "timing": "ON_DRAW",
+      "enabled": true,
+      "effects": [
+        {
+          "op": "MOVE_TO_TILE",
+          "tile_id": "tile_jishuitan",
+          "grant_pass_reward": false,
+          "resolve_landing": false
+        },
+        {
+          "op": "ROLL_AND_BRANCH",
+          "dice": 2,
+          "branches": [
+            {
+              "condition": {
+                "type": "in",
+                "values": [
+                  6,
+                  12
+                ]
+              },
+              "effects": [
+                {
+                  "op": "MONEY_CHANGE",
+                  "target": "self",
+                  "amount": 5000
+                }
+              ]
+            },
+            {
+              "condition": {
+                "type": "else"
+              },
+              "effects": [
+                {
+                  "op": "MONEY_CHANGE",
+                  "target": "self",
+                  "amount": -1000
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "chance_13",
+      "code": "BJ2-JH-13",
+      "name": "?????????",
+      "desc": "???????????1000????????200?Tips???????",
+      "timing": "ON_DRAW",
+      "enabled": true,
+      "effects": [
+        {
+          "op": "ROLL_AND_BRANCH",
+          "dice": 1,
+          "branches": [
+            {
+              "condition": {
+                "type": "odd"
+              },
+              "effects": [
+                {
+                  "op": "MONEY_CHANGE_BY_LAST_ROLL",
+                  "target": "self",
+                  "multiplier": 1000
+                }
+              ]
+            },
+            {
+              "condition": {
+                "type": "even"
+              },
+              "effects": [
+                {
+                  "op": "MONEY_CHANGE_BY_LAST_ROLL",
+                  "target": "self",
+                  "multiplier": 200
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "chance_12",
+      "code": "BJ2-JH-12",
+      "name": "?????",
+      "desc": "?????????1000???????????Tips????????",
+      "timing": "ON_DRAW",
+      "enabled": true,
+      "effects": [
+        {
+          "op": "MONEY_CHANGE_BY_DICE",
+          "target": "self",
+          "multiplier": 1000,
+          "dice": 2
+        }
+      ]
+    },
+    {
+      "id": "chance_11",
+      "code": "BJ2-JH-11",
+      "name": "???????",
+      "desc": "?????????Tips???????????????",
+      "timing": "ON_DRAW",
+      "enabled": true,
+      "effects": [
+        {
+          "op": "MOVE_TO_TILE",
+          "tile_id": "tile_dongsi_shitiao",
+          "grant_pass_reward": false,
+          "resolve_landing": true
+        }
+      ]
+    },
+    {
+      "id": "chance_10",
+      "code": "BJ2-JH-10",
+      "name": "????",
+      "desc": "?500??????????????Tips?????????????",
+      "timing": "ON_DRAW",
+      "enabled": true,
+      "effects": [
+        {
+          "op": "MONEY_CHANGE",
+          "target": "self",
+          "amount": -500
+        },
+        {
+          "op": "MOVE_TO_TILE",
+          "tile_id": "tile_yonghegong",
+          "grant_pass_reward": false,
+          "resolve_landing": false
+        },
+        {
+          "op": "SKIP_TURNS",
+          "target": "self",
+          "turns": 1
+        }
+      ]
+    },
+    {
+      "id": "chance_09",
+      "code": "BJ2-JH-09",
+      "name": "????",
+      "desc": "???????????2500??????????????????????????????????????",
+      "timing": "ON_DRAW",
+      "enabled": true,
+      "effects": [
+        {
+          "op": "ADD_TEMP_RULE",
+          "rule_key": "reach_dongzhimen_within_3_turns",
+          "duration_turns": 3
+        }
+      ],
+      "keep_in_hand": true
+    },
+    {
+      "id": "chance_08",
+      "code": "BJ2-JH-08",
+      "name": "???",
+      "desc": "?500????????????????????????????Tips???????????",
+      "timing": "ON_DRAW",
+      "enabled": true,
+      "effects": [
+        {
+          "op": "MONEY_CHANGE",
+          "target": "self",
+          "amount": -500
+        },
+        {
+          "op": "SWAP_PROPERTY"
+        }
+      ]
+    },
+    {
+      "id": "chance_07",
+      "code": "BJ2-JH-07",
+      "name": "????",
+      "desc": "??????????????????????????????????????",
+      "timing": "ON_DRAW",
+      "enabled": true,
+      "effects": [
+        {
+          "op": "ROLL_AND_BRANCH",
+          "dice": 1,
+          "branches": [
+            {
+              "condition": {
+                "type": "odd"
+              },
+              "effects": [
+                {
+                  "op": "ADD_TEMP_RULE",
+                  "rule_key": "penalty_immunity_once",
+                  "duration_turns": 999
+                }
+              ]
+            },
+            {
+              "condition": {
+                "type": "else"
+              },
+              "effects": []
+            }
+          ]
+        }
+      ],
+      "keep_in_hand": true
+    },
+    {
+      "id": "chance_06",
+      "code": "BJ2-JH-06",
+      "name": "????",
+      "desc": "??????????Tips?????????",
+      "timing": "ON_DRAW",
+      "enabled": true,
+      "effects": [
+        {
+          "op": "REVERSE_DIRECTION",
+          "scope": "global"
+        }
+      ]
+    },
+    {
+      "id": "chance_05",
+      "code": "BJ2-JH-05",
+      "name": "???????",
+      "desc": "?????6?12???600????????????????200?Tips????????????",
+      "timing": "ON_DRAW",
+      "enabled": true,
+      "effects": [
+        {
+          "op": "ROLL_AND_BRANCH",
+          "dice": 2,
+          "branches": [
+            {
+              "condition": {
+                "type": "in",
+                "values": [
+                  6,
+                  12
+                ]
+              },
+              "effects": [
+                {
+                  "op": "OPTION_PAY_TO_GAIN_PROPERTY",
+                  "amount": 600,
+                  "tile_id": "tile_jishuitan",
+                  "force_transfer": true
+                }
+              ]
+            },
+            {
+              "condition": {
+                "type": "else"
+              },
+              "effects": [
+                {
+                  "op": "MONEY_CHANGE_BY_LAST_ROLL",
+                  "target": "self",
+                  "multiplier": -200
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "chance_04",
+      "code": "BJ2-JH-04",
+      "name": "???????",
+      "desc": "????????????????200???Tips?????????????",
+      "timing": "ON_DRAW",
+      "enabled": true,
+      "effects": [
+        {
+          "op": "SKIP_TURNS",
+          "target": "self",
+          "turns": 1
+        },
+        {
+          "op": "MONEY_CHANGE_BY_DICE",
+          "target": "self",
+          "multiplier": 200,
+          "dice": 1
+        }
+      ]
+    },
+    {
+      "id": "chance_03",
+      "code": "BJ2-JH-03",
+      "name": "?????????",
+      "desc": "?????????????13????????????????????????????",
+      "timing": "ON_DRAW",
+      "enabled": true,
+      "effects": [
+        {
+          "op": "ADD_TEMP_RULE",
+          "rule_key": "pass_xizhimen_to_dongzhimen",
+          "duration_turns": 3
+        }
+      ],
+      "keep_in_hand": true
+    },
+    {
+      "id": "chance_02",
+      "code": "BJ2-JH-02",
+      "name": "????????",
+      "desc": "???????????????????????????Tips?2023??????????",
+      "timing": "ON_DRAW",
+      "enabled": true,
+      "effects": [
+        {
+          "op": "REMOVE_PROPERTY",
+          "tile_id": "tile_jishuitan",
+          "fallback_target": "richest_assets"
+        }
+      ]
+    },
+    {
+      "id": "chance_01",
+      "code": "BJ2-JH-01",
+      "name": "??????????????",
+      "desc": "????????????????Tips????????????????????",
+      "timing": "ON_DRAW",
+      "enabled": true,
+      "effects": [
+        {
+          "op": "MOVE_TO_TILE",
+          "tile_id": "tile_gulou_dajie",
+          "grant_pass_reward": false,
+          "resolve_landing": false
+        },
+        {
+          "op": "GAIN_PROPERTY",
+          "tile_id": "tile_gulou_dajie",
+          "force_transfer": true,
+          "clear_buildings": true
+        }
+      ]
+    }
+  ]
+}

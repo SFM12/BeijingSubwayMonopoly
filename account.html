@@ -1,0 +1,30 @@
+﻿<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>BJ2 账号设置</title>
+    <script src="auth-guard.js"></script>
+    <link rel="stylesheet" href="auth.css" />
+  </head>
+  <body>
+    <main class="auth-page">
+      <section class="auth-card">
+        <h1>账号设置</h1>
+        <p id="meText">加载中...</p>
+        <div class="avatar-preview-wrap">
+          <div id="avatarPreview" class="avatar-preview">?</div>
+        </div>
+        <label>上传头像（最大 5MB）
+          <input id="avatarFile" type="file" accept="image/*" />
+        </label>
+        <div class="row-auth">
+          <button id="saveBtn" class="btn primary">保存设置</button>
+          <a href="/mode.html" class="btn">返回模式选择</a>
+        </div>
+        <div id="msg" class="msg"></div>
+      </section>
+    </main>
+    <script src="account.js"></script>
+  </body>
+</html>

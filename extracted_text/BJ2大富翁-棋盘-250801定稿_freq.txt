@@ -1,0 +1,67 @@
+[11] POLICE
+[4] 命 运
+[4] Destiny
+[4] 机 会
+[4] Opportunity
+[3] 号线
+[3] Line 2
+[2] 太平湖车辆段
+[2] 列车运行方向
+[2] Direction of
+[2] trains
+[1] 雍和宫
+[1] 东直门
+[1] Dongzhimen
+[1] 宣武门
+[1] 和平门
+[1] 前门
+[1] 长椿街
+[1] 崇文门
+[1] 北京站
+[1] 鼓楼大街
+[1] 积水潭
+[1] 车公庄
+[1] 阜成门
+[1] 建国门
+[1] 朝阳门
+[1] 复兴门
+[1] 东四十条
+[1] 起 点
+[1] 西直门
+[1] 内环
+[1] 车站警务室
+[1] 水 表
+[1] 临 时
+[1] 停 车
+[1] 外环
+[1] 超时补票
+[1] 安定门
+[1] 购买纪念品
+[1] 经过此处获得
+[1] 内城九门下
+[1] 探秘京文化
+[1] ⸺北京地铁二号线大富翁之旅
+[1] 补交￥�
+[1] Xuanwumen
+[1] Hepingmen
+[1] Qianmen
+[1] Changchunjie
+[1] Chongwenmen
+[1] Beijingzhan
+[1] Guloudajie
+[1] Jishuitan
+[1] Chegongzhuang
+[1] Fuchengmen
+[1] Jianguomen
+[1] Chaoyangmen
+[1] Fuxingmen
+[1] Dongsishitiao
+[1] Xizhimen
+[1] Inner Circle
+[1] Patrol Station
+[1] Shui Biao
+[1] Outer Circle
+[1] Extra Fare
+[1] Andingmen
+[1] Souvenir
+[1] STOP

@@ -1,0 +1,112 @@
+﻿<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>BJ2 联机大厅</title>
+    <script src="auth-guard.js"></script>
+    <link rel="stylesheet" href="lobby.css" />
+  </head>
+  <body>
+    <div class="lobby-page">
+      <header class="hero">
+        <div>
+          <h1>联机大厅</h1>
+          <p id="meText">加载中...</p>
+        </div>
+        <div class="hero-actions">
+          <a class="btn hero-btn primary" href="/mode.html">模式切换</a>
+          <button id="logoutBtn" class="btn hero-btn">退出</button>
+        </div>
+      </header>
+
+      <main class="layout">
+        <section class="panel glass">
+          <div class="seg-tabs">
+            <button id="tabBrowseBtn" class="btn tab-btn active">大厅浏览</button>
+            <button id="tabRoomBtn" class="btn tab-btn">当前房间</button>
+          </div>
+
+          <div id="browsePane">
+            <h2>创建房间</h2>
+            <div class="row"><label for="roomTitle">房间名称</label><input id="roomTitle" placeholder="可留空（默认：房主名的房间）" /></div>
+            <div class="row"><label>人数上限</label><input id="maxPlayers" type="number" min="2" max="5" value="4" /></div>
+            <div class="row switch-row"><label for="isPublic">公共房间</label><label class="switch"><input id="isPublic" type="checkbox" checked /><span class="switch-slider"></span></label></div>
+            <h3 class="sub-title">开局设置（可选）</h3>
+            <div class="settings-grid">
+              <label>判赢方式
+                <select id="createWinMode"><option value="eliminate">淘汰制</option><option value="timer">计时制</option></select>
+              </label>
+              <label>计时分钟
+                <input id="createMatchMinutes" type="number" min="3" max="180" value="30" />
+              </label>
+              <label>初始金额
+                <input id="createStartingCash" type="number" min="0" step="100" value="2000" />
+              </label>
+              <label>过起点奖励
+                <input id="createPassReward" type="number" min="0" step="100" value="2000" />
+              </label>
+              <label>回合秒数
+                <input id="createTurnTimeout" type="number" min="10" max="180" value="30" />
+              </label>
+            </div>
+            <button id="createRoomBtn" class="btn primary">创建房间</button>
+
+            <h2 class="mt">公共房间</h2>
+            <div class="row">
+              <button id="refreshRoomsBtn" class="btn icon-only ghost" title="刷新房间" aria-label="刷新房间">↻</button>
+              <input id="inviteCode" placeholder="输入邀请码" />
+              <button id="joinInviteBtn" class="btn icon-only" title="按邀请码加入" aria-label="按邀请码加入">➜</button>
+            </div>
+            <div id="publicRooms" class="list"></div>
+            <div class="row pager">
+              <button id="roomsPrevBtn" class="btn ghost">上一页</button>
+              <div id="roomsPageText" class="small">第 1 页</div>
+              <button id="roomsNextBtn" class="btn ghost">下一页</button>
+            </div>
+          </div>
+
+          <div id="roomPane" class="hidden">
+            <section id="roomPanel" class="room-panel">
+              <h2>当前房间 <span id="roomCodeText"></span></h2>
+              <div id="roomMeta" class="meta"></div>
+              <div class="seat-tip">提示：房主可在玩家座位卡片上右键进行管理（设为AI/踢出）。</div>
+              <div id="roomPlayers" class="list"></div>
+
+              <h3 class="sub-title">游戏设置（可继续微调）</h3>
+              <div class="settings-grid">
+                <label>判赢方式
+                  <select id="winMode"><option value="eliminate">淘汰制</option><option value="timer">计时制</option></select>
+                </label>
+                <label>计时分钟
+                  <input id="matchMinutes" type="number" min="3" max="180" value="30" />
+                </label>
+                <label>初始金额
+                  <input id="startingCash" type="number" min="0" step="100" value="2000" />
+                </label>
+                <label>过起点奖励
+                  <input id="passReward" type="number" min="0" step="100" value="2000" />
+                </label>
+                <label>回合秒数
+                  <input id="turnTimeout" type="number" min="10" max="180" value="30" />
+                </label>
+              </div>
+              <div class="row wrap">
+                <button id="saveSettingsBtn" class="btn">保存房间设置</button>
+              </div>
+
+              <div class="row wrap">
+                <button id="toggleReadyBtn" class="btn">准备/取消准备</button>
+                <button id="leaveRoomBtn" class="btn danger">离开房间</button>
+                <button id="startRoomBtn" class="btn primary">房主开始</button>
+              </div>
+            </section>
+          </div>
+        </section>
+      </main>
+      <div id="statusText" class="status"></div>
+    </div>
+    <div id="seatMenu" class="seat-menu hidden"></div>
+    <script src="lobby.js"></script>
+  </body>
+</html>

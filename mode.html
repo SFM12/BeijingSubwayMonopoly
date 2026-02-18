@@ -1,0 +1,37 @@
+﻿<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>BJ2 选择模式</title>
+    <script src="auth-guard.js"></script>
+    <link rel="stylesheet" href="auth.css" />
+  </head>
+  <body>
+    <main class="mode-page">
+      <header class="mode-top">
+        <div>
+          <h1>BJ2 大富翁</h1>
+          <p id="meText">加载中...</p>
+        </div>
+        <div class="mode-actions">
+          <button id="accountBtn" class="btn">账户设置</button>
+          <button id="logoutBtn" class="btn">退出登录</button>
+        </div>
+      </header>
+      <section class="mode-grid">
+        <article class="mode-card single">
+          <h2>单机游戏</h2>
+          <p>与 AI 对战，快速开始本地对局。</p>
+          <button id="singleBtn" class="btn primary">进入单机</button>
+        </article>
+        <article class="mode-card online">
+          <h2>联机游戏</h2>
+          <p>进入联机大厅，创建或加入房间。</p>
+          <button id="onlineBtn" class="btn primary">进入联机大厅</button>
+        </article>
+      </section>
+    </main>
+    <script src="mode.js"></script>
+  </body>
+</html>

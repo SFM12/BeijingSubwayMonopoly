@@ -1,0 +1,25 @@
+﻿<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>BJ2 登录</title>
+    <link rel="stylesheet" href="auth.css" />
+  </head>
+  <body>
+    <main class="auth-page">
+      <section class="auth-card">
+        <h1>BJ2 大富翁</h1>
+        <p>登录后选择单机或联机模式</p>
+        <label>用户名<input id="username" placeholder="请输入用户名" /></label>
+        <label>密码<input id="password" type="password" placeholder="请输入密码" /></label>
+        <button id="loginBtn" class="btn primary">登录</button>
+        <div id="msg" class="msg"></div>
+        <div class="links">
+          <a href="/register.html">没有账号？去注册</a>
+        </div>
+      </section>
+    </main>
+    <script src="login.js"></script>
+  </body>
+</html>

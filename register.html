@@ -1,0 +1,26 @@
+﻿<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>BJ2 注册</title>
+    <link rel="stylesheet" href="auth.css" />
+  </head>
+  <body>
+    <main class="auth-page">
+      <section class="auth-card">
+        <h1>创建账号</h1>
+        <p>注册后将自动登录并进入模式选择</p>
+        <label>用户名<input id="username" placeholder="2-24位用户名" /></label>
+        <label>密码<input id="password" type="password" placeholder="至少6位密码" /></label>
+        <label>邀请码<input id="inviteCode" placeholder="请输入管理员发放的邀请码" /></label>
+        <button id="registerBtn" class="btn primary">注册并登录</button>
+        <div id="msg" class="msg"></div>
+        <div class="links">
+          <a href="/login.html">已有账号？去登录</a>
+        </div>
+      </section>
+    </main>
+    <script src="register.js"></script>
+  </body>
+</html>

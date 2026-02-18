@@ -1,0 +1,5 @@
+[11] SCNY
+[6] 北京地铁
+[6] 乘车券
+[6] 北京地铁 BEIJING SUBWAY 北京地铁 BEIJING SUBWAY 北京地铁 BEIJING SUBWAY 北京地铁 BEIJING SUBWAY
+[5] Money
