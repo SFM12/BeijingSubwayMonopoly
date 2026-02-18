@@ -30,6 +30,7 @@
     stateVersion: 0,
     actionId: 0,
     awaitingAction: false,
+    awaitingSince: 0,
     actionTimeout: null,
     gameBootstrapped: false,
     knownRoomUsers: new Set(),
@@ -46,6 +47,7 @@
     net.stateVersion = 0;
     net.gameBootstrapped = false;
     net.awaitingAction = false;
+    net.awaitingSince = 0;
     clearTimeout(net.actionTimeout);
     net.actionTimeout = null;
     clearInterval(net.snapshotRetryTimer);
@@ -350,6 +352,11 @@
       game.tileById = new Map(game.tiles.map((t) => [t.id, t]));
       game.decks = snapshot.decks || game.decks;
       game.players = (snapshot.players || []).map((p) => ({ ...p, properties: new Set(p.properties || []) }));
+      const cur = game.players?.[game.idx];
+      if (cur?.is_human && !game.turnDeadlineAt && Number.isFinite(game.timerSec) && game.timerSec > 0) {
+        // Fallback for occasional packet reorder/loss where deadline field is missing.
+        game.turnDeadlineAt = Date.now() + Number(game.timerSec) * 1000;
+      }
       // Keep local card-pack view on non-host client: default to myself and do not follow host view.
       const meId = String(net.me?.id || window.__mp_me_id || "");
       const mine = game.players.find((p) => p.is_human && String(p.client_id || "") === meId);
@@ -503,12 +510,14 @@
     const id = ++net.actionId;
     if (!opts?.force) {
       net.awaitingAction = true;
+      net.awaitingSince = Date.now();
       clearTimeout(net.actionTimeout);
-      net.actionTimeout = setTimeout(() => { net.awaitingAction = false; }, 5000);
+      net.actionTimeout = setTimeout(() => { net.awaitingAction = false; net.awaitingSince = 0; }, 5000);
     }
     if (action === "roll") {
       window.playRemoteDiceStart?.({ cnt: Number(window.game?.rule?.dice_count || 2) }).catch?.(()=>{});
     }
+    window.debugTrace?.("mp_send_action", { action, force: !!opts?.force, awaiting: !!net.awaitingAction });
     send({ type: "player_action", roomCode: net.roomCode, action, payload, actionId: id, turnId: Number(window.game?.round || 0) });
   }
 
@@ -568,6 +577,14 @@
       if (el.rollBtn && el.endTurnBtn && (!canAct || (!net.isHost && net.awaitingAction))) {
         el.rollBtn.disabled = true;
         el.endTurnBtn.disabled = true;
+      }
+      if (!net.isHost && net.awaitingAction && net.awaitingSince > 0) {
+        const elapsed = Date.now() - net.awaitingSince;
+        if (elapsed > 7000) {
+          net.awaitingAction = false;
+          net.awaitingSince = 0;
+          requestSnapshotSoon(80);
+        }
       }
       if (net.isHost) scheduleSync();
     };
@@ -654,6 +671,7 @@
         applyLatencyMapFromRoom(net.room);
       }
       if (window.ui?.dissolveRoomBtn) window.ui.dissolveRoomBtn.classList.toggle("hidden", !net.isHost);
+      window.debugTrace?.("mp_room_update", { started: !!net.started, isHost: !!net.isHost, roomCode: net.roomCode || "" });
       renderRoomPlayers();
 
       // Fallback for clients that miss room_reset: once a running room is reset to waiting,
@@ -723,6 +741,7 @@
         send({ type: "request_snapshot" });
         startSnapshotRetry();
       }
+      window.debugTrace?.("mp_started", { isHost: !!net.isHost });
       return;
     }
 
@@ -730,18 +749,21 @@
       if (net.isHost) return;
       applyState(msg.payload);
       net.awaitingAction = false;
+      net.awaitingSince = 0;
       clearTimeout(net.actionTimeout);
       net.actionTimeout = null;
       clearTimeout(net.pendingSnapshotTimer);
       net.pendingSnapshotTimer = null;
       clearInterval(net.snapshotRetryTimer);
       net.snapshotRetryTimer = null;
+      window.debugTrace?.("mp_state_sync", { ver: Number(msg?.payload?.stateVersion || 0) });
       return;
     }
     if (msg.type === "action_ack") {
       if (net.isHost) return;
       if (!msg.ok) {
         net.awaitingAction = false;
+        net.awaitingSince = 0;
         clearTimeout(net.actionTimeout);
         net.actionTimeout = null;
         setMeta(msg.message || "动作被拒绝");
@@ -752,6 +774,7 @@
         clearTimeout(net.actionTimeout);
         net.actionTimeout = setTimeout(() => {
           net.awaitingAction = false;
+          net.awaitingSince = 0;
           net.actionTimeout = null;
           window.render?.();
         }, 1200);

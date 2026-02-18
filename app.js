@@ -127,8 +127,33 @@ const game = {
   board:null, chance:null, fate:null, rule:null, tiles:[], tileById:new Map(), players:[], decks:{chance:[],fate:[]}, idx:0, round:1,
   phase:"idle", pending:null, logs:[], busy:false, over:false, direction:1, timerSec:30, timerHandle:null, viewPlayerId:null, viewLockedByUser:false,
   onlineLatencyByClientId:{},
-  turnDeadlineAt: null, matchEndAt: null, matchTimerHandle: null, lastRoll: null, hintText: "", aiTurnToken: null, diceAnimating: false, directionChosen:false, remoteRescue:null
+  turnDeadlineAt: null, matchEndAt: null, matchTimerHandle: null, lastRoll: null, hintText: "", aiTurnToken: null, diceAnimating: false, directionChosen:false, remoteRescue:null, turnStartedAt:0
 };
+let diagSeq = 0;
+function debugTrace(tag, extra = {}){
+  if(!DEBUG_MODE) return;
+  const cur = cp();
+  const payload = {
+    seq: ++diagSeq,
+    t: new Date().toISOString(),
+    tag,
+    phase: game.phase,
+    busy: !!game.busy,
+    idx: Number(game.idx || 0),
+    round: Number(game.round || 0),
+    cur: cur ? { id: cur.id, name: cur.name, human: !!cur.is_human, active: !!cur.active } : null,
+    timerSec: Number(game.timerSec || 0),
+    turnDeadlineAt: Number(game.turnDeadlineAt || 0),
+    modalOpen: !ui.modalOverlay?.classList.contains("hidden"),
+    ...extra
+  };
+  try{
+    window.__bj2_diag_logs = window.__bj2_diag_logs || [];
+    window.__bj2_diag_logs.push(payload);
+    if(window.__bj2_diag_logs.length > 200) window.__bj2_diag_logs.splice(0, window.__bj2_diag_logs.length - 200);
+  }catch(_){}
+  console.info("[BJ2-DIAG]", payload);
+}
 const moneyNoticeQueue = [];
 let moneyNoticeActive = false;
 let moneyNoticePaused = false;
@@ -311,6 +336,7 @@ function setBusy(v){
   } else {
     busySinceTs = 0;
   }
+  debugTrace("busy_change", { value: !!v });
   renderControls();
 }
 function initialOf(name){
@@ -390,6 +416,7 @@ function playSfx(kind){
 function stopTurnTimer(){
   if(game.timerHandle){ clearInterval(game.timerHandle); game.timerHandle = null; }
   game.turnDeadlineAt = null;
+  debugTrace("turn_timer_stop");
 }
 function renderTimer(){
   const p=cp();
@@ -458,6 +485,7 @@ function startTurnTimer(){
   stopTurnTimer();
   game.timerSec=Number(game.rule?.turn_timeout_sec||30);
   game.turnDeadlineAt = Date.now() + game.timerSec * 1000;
+  debugTrace("turn_timer_start", { timeoutSec: Number(game.timerSec || 0) });
   renderTimer();
   if(!cp()?.is_human || game.over) return;
   game.timerHandle=setInterval(()=>{
@@ -467,6 +495,7 @@ function startTurnTimer(){
     renderTimer();
     if(game.timerSec>0) return;
     stopTurnTimer();
+    debugTrace("turn_timer_reach_zero");
     triggerTurnTimeout().catch(console.error);
   },200);
 }
@@ -486,6 +515,7 @@ function modal(html,{closable=true,center=false}={}){
     ui.modalBody.innerHTML=html;
     ui.modalOverlay.classList.toggle("centered", !!center);
     ui.modalOverlay.classList.remove("hidden");
+    debugTrace("modal_open", { closable: !!closable, centered: !!center });
     playSfx("open_modal");
     ui.modalClose.classList.toggle("hidden",!closable);
     ui.modalClose.onclick=null;
@@ -498,6 +528,7 @@ function modal(html,{closable=true,center=false}={}){
       ui.modalClose.onclick=null;
       ui.modalOverlay.onclick=null;
       ui.modalOverlay._closeModal = null;
+      debugTrace("modal_close");
       resolve(true);
     };
     ui.modalOverlay._closeModal = done;
@@ -1245,7 +1276,16 @@ async function openStationModal(tile,fromLanding,opts={}){
   const pm=modal(stationSheet(tile,{canBuy,canBuild,canMortgage,canRedeem}),{closable:true, center:centerOnMobile});
   (async ()=>{
     const closeBtn = await waitForModalElement("stationCloseBtn");
-    if(closeBtn) closeBtn.addEventListener("click",()=>ui.modalClose.click(),{once:true});
+    const closeNow = ()=>{
+      if(ui.modalOverlay.classList.contains("hidden")) return;
+      if(typeof ui.modalOverlay._closeModal === "function") ui.modalOverlay._closeModal();
+      else ui.modalClose.click();
+    };
+    if(closeBtn){
+      closeBtn.addEventListener("click", closeNow, { once:true });
+      closeBtn.addEventListener("pointerup",(e)=>{ e.preventDefault(); closeNow(); },{ once:true });
+      closeBtn.addEventListener("touchend",(e)=>{ e.preventDefault(); closeNow(); },{ once:true, passive:false });
+    }
     if(closeBtn && autoCloseSec>0){
       let left = autoCloseSec;
       closeBtn.textContent = `关闭（${left}s）`;
@@ -1253,14 +1293,21 @@ async function openStationModal(tile,fromLanding,opts={}){
         if(ui.modalOverlay.classList.contains("hidden")){ clearInterval(timer); return; }
         left -= 1;
         closeBtn.textContent = `关闭（${Math.max(left,0)}s）`;
-        if(left<=0){ clearInterval(timer); ui.modalClose.click(); }
+        if(left<=0){ clearInterval(timer); closeNow(); }
       },1000);
     }
     const bindAction = (id, fn)=>{
       const btn = document.getElementById(id);
       if(!btn) return;
-      btn.addEventListener("click",()=>{ fn(); ui.modalClose.click(); },{once:true});
-      btn.addEventListener("touchend",(e)=>{ e.preventDefault(); fn(); ui.modalClose.click(); },{once:true, passive:false});
+      let fired = false;
+      const run = (e)=>{
+        if(fired) return;
+        fired = true;
+        e?.preventDefault?.();
+        try{ fn(); } finally { closeNow(); }
+      };
+      btn.addEventListener("click", run, { once:true });
+      btn.addEventListener("touchend", run, { once:true, passive:false });
     };
     bindAction("actionBuy", buyPending);
     bindAction("actionBuild", buildPending);
@@ -1404,14 +1451,23 @@ async function chooseTileFromList(player,tiles,title,desc){
     return [...tiles].sort((a,b)=>score(b)-score(a))[0];
   }
   const html = `<div class="modal-inner"><div class="station-sheet-head"><div class="cn">${title}</div><div class="en">Select Target</div></div><div class="choice-list">${desc?`<div class="mini-item">${desc}</div>`:""}${tiles.map((t,i)=>`<button class="choice-btn" data-choice="${i}">${tZh(t)} ｜ ${TYPE_LABEL[t.type]||t.type}</button>`).join("")}</div><div class="station-close-wrap"><button id="chooseCloseBtn" class="station-close-btn">取消</button></div></div>`;
-  ui.modalBody.innerHTML = html;
-  ui.modalOverlay.classList.remove("hidden");
-  return new Promise((resolve)=>{
-    const done=(v)=>{ ui.modalOverlay.classList.add("hidden"); ui.modalBody.innerHTML=""; resolve(v); };
-    document.querySelectorAll("[data-choice]").forEach((el)=>el.addEventListener("click",()=>done(tiles[Number(el.getAttribute("data-choice"))]||null)));
-    document.getElementById("chooseCloseBtn")?.addEventListener("click",()=>done(null));
-    ui.modalClose.onclick=()=>done(null);
-    ui.modalOverlay.onclick=(e)=>{ if(e.target===ui.modalOverlay) done(null); };
+  const pm = modal(html, { closable:true });
+  return await new Promise((resolve)=>{
+    let settled = false;
+    const done=(v)=>{
+      if(settled) return;
+      settled = true;
+      if(!ui.modalOverlay.classList.contains("hidden")){
+        if(typeof ui.modalOverlay._closeModal === "function") ui.modalOverlay._closeModal();
+        else ui.modalClose.click();
+      }
+      resolve(v);
+    };
+    setTimeout(()=>{
+      document.querySelectorAll("[data-choice]").forEach((el)=>el.addEventListener("click",()=>done(tiles[Number(el.getAttribute("data-choice"))]||null), { once:true }));
+      document.getElementById("chooseCloseBtn")?.addEventListener("click",()=>done(null), { once:true });
+    },0);
+    pm.then(()=>done(null)).catch(()=>done(null));
   });
 }
 async function chooseBuildTarget(player,reason){
@@ -1650,7 +1706,7 @@ async function moveTo(player,tileId,passReward=false,resolveNow=false){
   renderTokens();
   await sleep(160);
   const crossed = (dir===1&&idx<prev)||(dir===-1&&idx>prev);
-  if(passReward && crossed && idx!==startIdx){
+  if(passReward && crossed && idx!==startIdx && prev!==startIdx){
     addMoney(player,game.rule.pass_start_reward,"过起点");
     player._gotStartRewardThisMove=true;
   }
@@ -1668,7 +1724,7 @@ async function moveSteps(player,steps){
     const crossed = (dir===1&&next<prev)||(dir===-1&&next>prev);
     const isFinalStep = i===steps-1;
     const landedOnStart = next===startIdx;
-    if(crossed && !(isFinalStep && landedOnStart)){
+    if(crossed && prev!==startIdx && !(isFinalStep && landedOnStart)){
       addMoney(player,game.rule.pass_start_reward,"过起点");
       player._gotStartRewardThisMove=true;
     }
@@ -1695,6 +1751,7 @@ async function moveReverseUntilStart(player){
 
 async function resolveLanding(player){
   let tile=game.tiles[player.position];
+  debugTrace("resolve_landing_enter", { tileId: tile?.id || "" });
   const maybeBroadcastLanding = (autoCloseSec=10, actionFlags={})=>{
     if(typeof window.broadcastUiEvent !== "function") return;
     if(!player?.is_human) return;
@@ -1876,6 +1933,8 @@ async function beginTurn(){
   if(game.over) return;
   const p=cp();
   if(!p||!p.active){ game.idx=nextAlive(game.idx); await beginTurn(); return; }
+  debugTrace("begin_turn_enter");
+  game.turnStartedAt = Date.now();
   game.pending=null;
   if(p.skip_turns>0){
     p.skip_turns-=1;
@@ -1892,6 +1951,7 @@ async function beginTurn(){
   if(!p.is_human){
     const turnToken = `${p.id}-${Date.now()}`;
     game.aiTurnToken = turnToken;
+    debugTrace("ai_turn_start", { token: turnToken });
     aiTakeTurn(turnToken).catch(console.error);
     setTimeout(()=>{
       if(game.over) return;
@@ -1899,6 +1959,7 @@ async function beginTurn(){
       const cur = cp();
       if(!cur || cur.id !== p.id || cur.is_human) return;
       pushLog(`${p.name} 行动超时，系统托管处理`,"warn");
+      debugTrace("ai_turn_timeout_guard", { token: turnToken });
       if(game.phase==="await_roll" && !game.busy){
         onRoll().catch(console.error);
         return;
@@ -1910,8 +1971,61 @@ async function beginTurn(){
   }
 }
 
-async function endTurn(manual=true){ if(game.over) return; if(manual&&!(["await_end","await_buy","await_build"].includes(game.phase))) return; game.aiTurnToken = null; if(typeof window.broadcastUiEvent === "function") window.broadcastUiEvent("turn_end", { playerId: cp()?.id || "" }); playSfx("turn_end"); stopTurnTimer(); const p=cp(); if(p?.active) updateTemp(p); if(checkOver()) return; const prev=game.idx; game.idx=nextAlive(prev); if(game.idx<=prev) game.round+=1; await beginTurn(); }
-async function onRoll(){ const p=cp(); if(game.phase!=="await_roll"||game.busy||game.over||!p) return; p._gotStartRewardThisMove=false; setBusy(true); moneyNoticePaused = true; try{ if(typeof window.broadcastUiEvent === "function"){ window.broadcastUiEvent("dice_roll_start", { cnt:Number(game.rule.dice_count||2) }); } const r=await animateDice(game.rule.dice_count||2); if(typeof window.broadcastUiEvent === "function"){ window.broadcastUiEvent("dice_roll", { vals:[...r.vals], sum:r.sum, cnt:Number(game.rule.dice_count||2) }); } pushLog(`${p.name} 摇骰：${r.vals.join("+")}=${r.sum}`,"dice"); if(consumeTempRule(p,"reverse_until_start_once")){ pushLog(`${p.name} 触发时光列车：反向移动至起点`,"move"); await moveReverseUntilStart(p); } else { await moveSteps(p,r.sum); } await resolveLanding(p); } catch(err){ console.error(err); pushLog(`${p.name} 回合结算异常，已切换到结束回合`, "warn"); game.phase="await_end"; } finally { moneyNoticePaused = false; runMoneyNoticeQueue().catch(console.error); render(); setBusy(false); ensureTurnTimer(); } }
+async function endTurn(manual=true){
+  if(game.over) return;
+  if(manual&&!(["await_end","await_buy","await_build"].includes(game.phase))) return;
+  debugTrace("end_turn_enter", { manual: !!manual });
+  game.aiTurnToken = null;
+  if(typeof window.broadcastUiEvent === "function") window.broadcastUiEvent("turn_end", { playerId: cp()?.id || "" });
+  playSfx("turn_end");
+  stopTurnTimer();
+  const p=cp();
+  if(p?.active) updateTemp(p);
+  if(checkOver()) return;
+  const prev=game.idx;
+  game.idx=nextAlive(prev);
+  if(game.idx<=prev) game.round+=1;
+  debugTrace("end_turn_next", { from: prev, to: game.idx });
+  await beginTurn();
+}
+async function onRoll(){
+  const p=cp();
+  if(game.phase!=="await_roll"||game.busy||game.over||!p) return;
+  debugTrace("roll_enter");
+  p._gotStartRewardThisMove=false;
+  setBusy(true);
+  moneyNoticePaused = true;
+  try{
+    if(typeof window.broadcastUiEvent === "function"){
+      window.broadcastUiEvent("dice_roll_start", { cnt:Number(game.rule.dice_count||2) });
+    }
+    const r=await animateDice(game.rule.dice_count||2);
+    debugTrace("roll_result", { vals:[...r.vals], sum:r.sum });
+    if(typeof window.broadcastUiEvent === "function"){
+      window.broadcastUiEvent("dice_roll", { vals:[...r.vals], sum:r.sum, cnt:Number(game.rule.dice_count||2) });
+    }
+    pushLog(`${p.name} 摇骰：${r.vals.join("+")}=${r.sum}`,"dice");
+    if(consumeTempRule(p,"reverse_until_start_once")){
+      pushLog(`${p.name} 触发时光列车：反向移动至起点`,"move");
+      await moveReverseUntilStart(p);
+    } else {
+      await moveSteps(p,r.sum);
+    }
+    await resolveLanding(p);
+    debugTrace("roll_resolved");
+  } catch(err){
+    console.error(err);
+    pushLog(`${p.name} 回合结算异常，已切换到结束回合`, "warn");
+    game.phase="await_end";
+    debugTrace("roll_error", { message: String(err?.message || err || "") });
+  } finally {
+    moneyNoticePaused = false;
+    runMoneyNoticeQueue().catch(console.error);
+    render();
+    setBusy(false);
+    ensureTurnTimer();
+  }
+}
 function buyPending(){ const p=cp(); if(game.phase!=="await_buy"||!game.pending||game.pending.type!=="buy") return; const tile=tById(game.pending.tileId); if(!tile||!isProp(tile)||owner(tile)||p.cash<tile.property.price) return; const cost=tile.property.price; p.cash-=cost; enqueueMoneyNotice(p,-cost,`购买${tZh(tile)}`); if(p.cash<0){ bankrupt(p); return; } assign(tile,p,true); playSfx("buy"); game.pending=null; game.phase="await_end"; pushLog(`${p.name} 购买了 ${tZh(tile)}，花费 ${money(cost)}`,"buy"); if(ui.modalOverlay && !ui.modalOverlay.classList.contains("hidden")) ui.modalClose.click(); renderControls(); render(); ensureTurnTimer(); }
 function buildPending(){ const p=cp(); if(game.phase!=="await_build"||!game.pending||game.pending.type!=="build") return; const tile=tById(game.pending.tileId); if(!tile||!isProp(tile)||tile.mortgaged||owner(tile)?.id!==p.id) return; const next=tile.property.upgrade_levels.find((u)=>u.level===(tile.building_level||0)+1); if(!next||p.cash<next.cost) return; const label=upgradeLabel(next.level,next.name); addMoney(p,-next.cost,`建造${label}`); tile.building_level=next.level; playSfx("build"); game.pending=null; game.phase="await_end"; pushLog(`${p.name} 在 ${tZh(tile)} 建造：${label}`,"build"); renderControls(); render(); ensureTurnTimer(); }
 function playerLatencyInfo(p){
@@ -2231,6 +2345,15 @@ async function startGame(opts = {}){
   const randomizeOrder = opts?.randomizeOrder !== false;
   const autoBegin = opts?.autoBegin !== false;
   const showStartLog = opts?.showStartLog !== false;
+  stopTurnTimer();
+  stopMatchTimer();
+  game.busy = false;
+  busySinceTs = 0;
+  game.aiTurnToken = null;
+  if(!ui.modalOverlay.classList.contains("hidden")){
+    if(typeof ui.modalOverlay._closeModal === "function") ui.modalOverlay._closeModal();
+    else ui.modalOverlay.classList.add("hidden");
+  }
   applySetupToRule();
   const names=parseNames(ui.playerInput.value);
   game.tiles=deepClone(game.board.tiles).filter((t)=>t.id!=="tile_direction_hub");
@@ -2344,7 +2467,10 @@ function bind(){
     buildBoard();
     renderTokens();
   });
-  ui.modalClose.addEventListener("click",()=>ui.modalOverlay.classList.add("hidden"));
+  ui.modalClose.addEventListener("click",()=>{
+    if(typeof ui.modalOverlay._closeModal === "function") ui.modalOverlay._closeModal();
+    else ui.modalOverlay.classList.add("hidden");
+  });
   document.addEventListener("keydown",(e)=>{
     if(ui.gameRoot.classList.contains("hidden")) return;
     const tag = String(e.target?.tagName || "").toLowerCase();
@@ -2375,6 +2501,38 @@ function bind(){
     pushLog("检测到回合卡顿，系统已自动解锁操作", "warn");
     render();
     ensureTurnTimer();
+  }, 1000);
+  // 回合推进兜底：AI/计时器异常时自动修复
+  setInterval(()=>{
+    if(ui.gameRoot.classList.contains("hidden")) return;
+    if(game.over) return;
+    const p = cp();
+    if(!p) return;
+    const elapsed = Date.now() - Number(game.turnStartedAt || Date.now());
+    const actionable = ["await_roll","await_buy","await_build","await_end"].includes(game.phase);
+    if(p.is_human){
+      if(window.__mp_mode_online && !window.__mp_is_host){
+        if(!game.turnDeadlineAt && Number(game.timerSec||0) > 0 && actionable){
+          game.turnDeadlineAt = Date.now() + Number(game.timerSec||30) * 1000;
+          renderTimer();
+        }
+      } else if(actionable && !game.timerHandle){
+        startTurnTimer();
+      }
+      return;
+    }
+    if(elapsed < 12000) return;
+    if(game.aiTurnToken) return;
+    // AI回合但无token，重新拉起AI托管
+    const token = `${p.id}-${Date.now()}-watchdog`;
+    game.aiTurnToken = token;
+    aiTakeTurn(token).catch(console.error);
+    if(elapsed > 26000){
+      pushLog(`${p.name} 回合超时，系统强制推进`, "warn");
+      game.pending = null;
+      game.phase = "await_end";
+      endTurn(false).catch(console.error);
+    }
   }, 1000);
 }
 
@@ -2469,6 +2627,7 @@ Object.assign(window,{
   handleUiEvent,
   handleRemoteRescueAction,
   setOnlineLatencyMap,
+  debugTrace,
   playSfx,
   ensureAudio,
   pushLive,
