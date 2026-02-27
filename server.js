@@ -13,6 +13,7 @@ const DATA_DIR = path.resolve(process.env.BJ2_DATA_DIR || path.join(os.homedir()
 const USERS_FILE = path.join(DATA_DIR, "users.json");
 const CONFIG_FILE = path.join(DATA_DIR, "app_config.json");
 const INVITES_FILE = path.join(DATA_DIR, "invites.json");
+const AVATAR_DIR = path.join(DATA_DIR, "avatars");
 const SESSION_TTL_MS = 1000 * 60 * 60 * 24 * 7; // 7 days
 const ROOM_CAP_DEFAULT = 4;
 
@@ -24,6 +25,8 @@ const MIME = {
   ".jpg": "image/jpeg",
   ".jpeg": "image/jpeg",
   ".png": "image/png",
+  ".webp": "image/webp",
+  ".gif": "image/gif",
   ".svg": "image/svg+xml",
   ".pdf": "application/pdf"
 };
@@ -61,6 +64,7 @@ function ensureDir(p) {
 }
 function ensurePersistentDataDir() {
   ensureDir(DATA_DIR);
+  ensureDir(AVATAR_DIR);
   const migration = [
     { src: path.join(LEGACY_DATA_DIR, "users.json"), dst: USERS_FILE },
     { src: path.join(LEGACY_DATA_DIR, "invites.json"), dst: INVITES_FILE },
@@ -92,6 +96,46 @@ function dataUrlSizeBytes(dataUrl) {
   const b64 = s.slice(idx + 1).replace(/\s/g, "");
   const pad = b64.endsWith("==") ? 2 : (b64.endsWith("=") ? 1 : 0);
   return Math.max(0, Math.floor((b64.length * 3) / 4) - pad);
+}
+function avatarExtFromMime(mime) {
+  const m = String(mime || "").toLowerCase();
+  if (m === "image/png") return ".png";
+  if (m === "image/jpeg" || m === "image/jpg") return ".jpg";
+  if (m === "image/webp") return ".webp";
+  if (m === "image/gif") return ".gif";
+  return "";
+}
+function removeAvatarFileByUrl(urlPath) {
+  const url = String(urlPath || "");
+  if (!url.startsWith("/uploads/avatars/")) return;
+  const fileName = path.basename(url);
+  const filePath = path.join(AVATAR_DIR, fileName);
+  if (!filePath.startsWith(AVATAR_DIR)) return;
+  try {
+    if (fs.existsSync(filePath)) fs.unlinkSync(filePath);
+  } catch (_) {}
+}
+function saveAvatarDataUrl(dataUrl, userId) {
+  const raw = String(dataUrl || "").trim();
+  const match = raw.match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,([\s\S]+)$/i);
+  if (!match) return { ok: false, message: "头像格式无效，仅支持 PNG/JPG/WebP/GIF" };
+  const mime = String(match[1] || "").toLowerCase();
+  const ext = avatarExtFromMime(mime);
+  if (!ext) return { ok: false, message: "头像格式无效，仅支持 PNG/JPG/WebP/GIF" };
+  let bin;
+  try {
+    bin = Buffer.from(String(match[2] || "").replace(/\s/g, ""), "base64");
+  } catch {
+    return { ok: false, message: "头像编码无效" };
+  }
+  if (!bin || !bin.length) return { ok: false, message: "头像内容为空" };
+  if (bin.length > 5 * 1024 * 1024) return { ok: false, message: "头像数据过大（最大 5MB）" };
+  ensureDir(AVATAR_DIR);
+  const safeUid = String(userId || "user").replace(/[^a-zA-Z0-9_-]/g, "");
+  const fileName = `${safeUid}_${Date.now()}_${uid("a_", 3)}${ext}`;
+  const filePath = path.join(AVATAR_DIR, fileName);
+  fs.writeFileSync(filePath, bin);
+  return { ok: true, url: `/uploads/avatars/${fileName}` };
 }
 function parseCookies(req) {
   const raw = req.headers.cookie || "";
@@ -603,16 +647,29 @@ const server = http.createServer(async (req, res) => {
     const user = requireUser(req, res);
     if (!user) return;
     const body = await parseBody(req);
-    const avatar = String(body.avatar || "");
-    if (avatar && dataUrlSizeBytes(avatar) > 5 * 1024 * 1024) {
-      sendJson(res, 400, { ok: false, message: "头像数据过大（最大 5MB）" });
-      return;
-    }
-    if (avatar && !avatar.startsWith("data:image/")) {
+    const avatar = String(body.avatar || "").trim();
+    const oldAvatar = String(user.avatar || "");
+    if (!avatar) {
+      removeAvatarFileByUrl(oldAvatar);
+      user.avatar = "";
+    } else if (avatar.startsWith("data:image/")) {
+      if (dataUrlSizeBytes(avatar) > 5 * 1024 * 1024) {
+        sendJson(res, 400, { ok: false, message: "头像数据过大（最大 5MB）" });
+        return;
+      }
+      const saved = saveAvatarDataUrl(avatar, user.id);
+      if (!saved.ok) {
+        sendJson(res, 400, { ok: false, message: saved.message || "头像保存失败" });
+        return;
+      }
+      user.avatar = saved.url;
+      if (oldAvatar && oldAvatar !== user.avatar) removeAvatarFileByUrl(oldAvatar);
+    } else if (avatar.startsWith("/uploads/avatars/")) {
+      user.avatar = avatar;
+    } else {
       sendJson(res, 400, { ok: false, message: "头像格式无效" });
       return;
     }
-    user.avatar = avatar || "";
     persistUsers();
     sendJson(res, 200, { ok: true, profile: safeUserView(user) });
     return;
@@ -1074,6 +1131,30 @@ const server = http.createServer(async (req, res) => {
     }
     rooms.delete(room.roomCode);
     sendJson(res, 200, { ok: true });
+    return;
+  }
+
+  if (pathname.startsWith("/uploads/avatars/")) {
+    const fileName = path.basename(pathname);
+    const filePath = path.join(AVATAR_DIR, fileName);
+    if (!filePath.startsWith(AVATAR_DIR)) {
+      res.writeHead(403);
+      res.end("Forbidden");
+      return;
+    }
+    fs.readFile(filePath, (err, data) => {
+      if (err) {
+        res.writeHead(404);
+        res.end("Not found");
+        return;
+      }
+      const ext = path.extname(filePath).toLowerCase();
+      res.writeHead(200, {
+        "Content-Type": MIME[ext] || "application/octet-stream",
+        "Cache-Control": "public, max-age=86400"
+      });
+      res.end(data);
+    });
     return;
   }
 

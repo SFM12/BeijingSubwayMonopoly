@@ -202,6 +202,52 @@ pm2 logs bj2 --lines 80
 
 前端缓存导致页面未更新时，浏览器执行强刷（`Ctrl+F5`）。
 
+### 8.1 版本标签与回滚（推荐）
+
+发布一个可回退版本（示例：`v1.0beta`）：
+
+```bash
+cd /home/admin/BJ2_Monopoly
+git add .
+git commit -m "release: v1.0beta"
+git tag -a v1.0beta -m "BJ2 Monopoly v1.0beta"
+git push origin main
+git push origin v1.0beta
+```
+
+查看当前版本与可用标签：
+
+```bash
+git rev-parse --short HEAD
+git tag --list
+git show v1.0beta --no-patch
+```
+
+回滚到某个版本标签（示例：`v1.0beta`）：
+
+```bash
+cd /home/admin/BJ2_Monopoly
+git fetch --all --tags
+git checkout main
+git reset --hard v1.0beta
+pm2 restart bj2
+```
+
+回滚后验证：
+
+```bash
+git rev-parse --short HEAD
+git show --no-patch --oneline
+pm2 status
+pm2 logs bj2 --lines 80
+```
+
+> 注意：`git reset --hard` 会丢弃未提交改动。执行前可先备份：
+>
+> ```bash
+> git stash push -m "temp-backup-before-rollback"
+> ```
+
 ---
 
 ## 9. 常用运维命令

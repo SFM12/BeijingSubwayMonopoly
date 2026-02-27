@@ -263,6 +263,13 @@
     el.roomPlayers.textContent = `房间 ${net.room.roomCode}\n${lines.join("\n")}`;
   }
 
+  function syncHostActionButtons() {
+    if (!window.ui?.dissolveRoomBtn) return;
+    const show = !!(net.active && net.isHost && net.roomCode);
+    window.ui.dissolveRoomBtn.classList.toggle("hidden", !show);
+    window.ui.dissolveRoomBtn.disabled = !show;
+  }
+
   function reconcileDisconnectedHumans(curUsers) {
     const game = window.game;
     if (!game?.players?.length || !curUsers) return;
@@ -396,6 +403,9 @@
       window.buildBoard?.();
       window.render?.();
       if (rollChanged) window.playRemoteDiceRoll?.(game.lastRoll);
+      if (game.over && game.phase === "game_over" && !game.summaryShown) {
+        window.showGameSummary?.({ skipBroadcast: true }).catch?.(() => {});
+      }
       net.gameBootstrapped = true;
     } finally {
       net.applying = false;
@@ -494,12 +504,14 @@
     }
 
     game.viewPlayerId = localPlayerId() || game.players[0]?.id || null;
+    net.gameBootstrapped = true;
+    forceSyncNow();
+    send({ type: "start_game", payload: { playerMap: map, settings: net.room.settings || {}, seats } });
+    forceSyncNow();
     await window.chooseInitialDirection?.();
     await window.beginTurn?.();
     window.render?.();
-    net.gameBootstrapped = true;
-
-    send({ type: "start_game", payload: { playerMap: map, settings: net.room.settings || {}, seats } });
+    forceSyncNow();
     scheduleSync();
   }
 
@@ -546,6 +558,9 @@
         payload.toMortgage = id === "actionMortgage";
       }
       sendAction(action, payload);
+      if (id === "actionBuy" || id === "actionBuild") {
+        window.closeActiveModal?.();
+      }
     }, true);
 
     document.addEventListener("keydown", (e) => {
@@ -671,6 +686,7 @@
         applyLatencyMapFromRoom(net.room);
       }
       if (window.ui?.dissolveRoomBtn) window.ui.dissolveRoomBtn.classList.toggle("hidden", !net.isHost);
+      syncHostActionButtons();
       window.debugTrace?.("mp_room_update", { started: !!net.started, isHost: !!net.isHost, roomCode: net.roomCode || "" });
       renderRoomPlayers();
 
@@ -731,7 +747,13 @@
       }
       const payload = msg.payload || {};
       applyRoomSettingsToUI(payload.settings || net.room?.settings || {});
+      if (window.ui?.dissolveRoomBtn) window.ui.dissolveRoomBtn.classList.toggle("hidden", !net.isHost);
+      syncHostActionButtons();
       setMeta("房间已开局，联机对局进行中");
+      if (!net.isHost && !net.gameBootstrapped) {
+        Promise.resolve(window.startGame?.({ randomizeOrder: false, autoBegin: false, showStartLog: false })).catch(() => {});
+        window.render?.();
+      }
       if (net.isHost && !net.gameBootstrapped) hostStartOnline().catch(console.error);
       if (net.isHost && net.gameBootstrapped) {
         // Ensure a first snapshot exists for peers right after start.
@@ -843,7 +865,11 @@
       sendAction(action, payload, opts);
     };
     window.handleDissolveRoom = async () => {
-      if (!net.roomCode || !net.isHost) return;
+      if (!net.isHost) {
+        setMeta("仅房主可解散房间");
+        return;
+      }
+      if (!net.roomCode) return;
       const ok = window.confirm("确认解散当前房间并让所有玩家退出对局？");
       if (!ok) return;
       try {
@@ -854,6 +880,7 @@
         setMeta(err.message || "解散房间失败");
       }
     };
+    syncHostActionButtons();
     renderRoomPlayers();
   }
 

@@ -21,7 +21,7 @@
   function renderPreview() {
     if (!avatarPreview) return;
     const name = (me?.username || "").trim();
-    if (avatarData && avatarData.startsWith("data:image/")) {
+    if (avatarData) {
       avatarPreview.innerHTML = `<img src="${avatarData}" alt="${name}" />`;
     } else {
       avatarPreview.textContent = name ? name[0] : "?";

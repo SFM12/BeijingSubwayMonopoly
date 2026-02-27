@@ -192,6 +192,12 @@ h1 { margin: 0; color: #142850; }
   touch-action: pan-y;
   padding-right: 4px;
 }
+.game,
+.panel-card,
+.log-box,
+.live-feed {
+  touch-action: pan-y;
+}
 .panel-card {
   flex: 0 0 auto;
   background: var(--panel);
@@ -631,7 +637,10 @@ h1 { margin: 0; color: #142850; }
   .board-shell { min-height: 460px; }
 }
 @media (max-width: 1200px) {
-  .game { grid-template-columns: 1fr; }
+  .game {
+    grid-template-columns: 1fr;
+    overflow: visible;
+  }
   .app { height: auto; min-height: 100dvh; overflow: visible; }
   .board-wrap { min-height: auto; }
   .board-shell { min-height: clamp(300px, 56vw, 640px); }
@@ -751,19 +760,23 @@ h1 { margin: 0; color: #142850; }
   padding: 16px 20px;
 }
 .card-back h4 {
-  font-size: 30px;
+  font-size: 24px;
   line-height: 1.22;
-  margin-bottom: 12px;
+  margin-bottom: 10px;
 }
 .card-back p {
-  font-size: 26px;
-  line-height: 1.58;
+  font-size: 16px;
+  line-height: 1.62;
+}
+.card-main-desc {
+  white-space: pre-line;
+  word-break: break-word;
 }
 .card-effect-list {
-  font-size: 22px;
-  line-height: 1.5;
-  margin-top: 16px;
-  max-height: 240px;
+  font-size: 13px;
+  line-height: 1.55;
+  margin-top: 12px;
+  max-height: 200px;
   overflow: auto;
 }
 
@@ -821,7 +834,10 @@ h1 { margin: 0; color: #142850; }
     grid-template-columns: 1fr;
     gap: 8px;
   }
-  .game { gap: 8px; }
+  .game {
+    gap: 8px;
+    overflow: visible;
+  }
   .board-wrap { padding: 6px; }
   .board-shell { min-height: clamp(260px, 63vw, 520px); }
   .station-hotspot { width: 52px; height: 52px; }
@@ -830,6 +846,7 @@ h1 { margin: 0; color: #142850; }
   .side-panel {
     grid-template-columns: 1fr;
     gap: 8px;
+    overflow: visible;
   }
   .panel-card {
     border-radius: 10px;
@@ -869,7 +886,7 @@ h1 { margin: 0; color: #142850; }
   }
   .chat-dock .chat-list { max-height: 120px; min-height: 76px; }
   .modal-overlay {
-    align-items: flex-end;
+    align-items: center;
     padding: 8px;
   }
   .modal-card {

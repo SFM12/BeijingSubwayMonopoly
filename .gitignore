@@ -16,6 +16,9 @@ data/
 .env
 .env.*
 
+# Claude Code local config
+.claude/
+
 # Build/cache
 dist/
 coverage/

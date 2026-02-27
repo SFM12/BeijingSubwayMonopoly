@@ -127,7 +127,7 @@ const game = {
   board:null, chance:null, fate:null, rule:null, tiles:[], tileById:new Map(), players:[], decks:{chance:[],fate:[]}, idx:0, round:1,
   phase:"idle", pending:null, logs:[], busy:false, over:false, direction:1, timerSec:30, timerHandle:null, viewPlayerId:null, viewLockedByUser:false,
   onlineLatencyByClientId:{},
-  turnDeadlineAt: null, matchEndAt: null, matchTimerHandle: null, lastRoll: null, hintText: "", aiTurnToken: null, diceAnimating: false, directionChosen:false, remoteRescue:null, turnStartedAt:0
+  turnDeadlineAt: null, matchEndAt: null, matchTimerHandle: null, lastRoll: null, hintText: "", aiTurnToken: null, diceAnimating: false, directionChosen:false, remoteRescue:null, turnStartedAt:0, summaryShown:false
 };
 let diagSeq = 0;
 function debugTrace(tag, extra = {}){
@@ -343,9 +343,14 @@ function initialOf(name){
   const s = String(name || "").trim();
   return s ? s[0] : "?";
 }
+function isAvatarUrl(v){
+  const s = String(v || "").trim();
+  if(!s) return false;
+  return s.startsWith("data:image/") || s.startsWith("/uploads/avatars/");
+}
 function avatarMarkup(player){
   const a = String(player?.avatar || "");
-  if(a.startsWith("data:image")) return `<img src="${a}" alt="${player?.name||""}" class="avatar-img" />`;
+  if(isAvatarUrl(a)) return `<img src="${a}" alt="${player?.name||""}" class="avatar-img" />`;
   return `<span class="avatar-txt">${initialOf(player?.name)}</span>`;
 }
 function diceFace(n){
@@ -508,12 +513,40 @@ function ensureTurnTimer(){
   startTurnTimer();
 }
 
+function grantTurnExtraSeconds(sec, reason = ""){
+  const add = Math.max(0, Number(sec || 0));
+  if(add <= 0) return;
+  if(cp()?.is_human){
+    if(!Number.isFinite(Number(game.turnDeadlineAt)) || Number(game.turnDeadlineAt) <= 0){
+      game.turnDeadlineAt = Date.now() + Number(game.timerSec || game.rule?.turn_timeout_sec || 30) * 1000;
+    }
+    game.turnDeadlineAt += add * 1000;
+    game.timerSec = Math.max(0, Math.ceil((Number(game.turnDeadlineAt) - Date.now()) / 1000));
+    if(reason) pushLog(`${cp().name} 获得额外 ${add}s：${reason}`, "system");
+    renderTimer();
+  }
+}
+
 function renderControls(){ const human=isLocalHumanPlayer(cp()); ui.rollBtn.disabled = !(game.phase==="await_roll") || game.busy || game.over || !human; ui.endTurnBtn.disabled = !(["await_end","await_buy","await_build"].includes(game.phase)) || game.busy || game.over || !human; }
 
-function modal(html,{closable=true,center=false}={}){
+function modal(html,{closable=true,center=false,meta=null}={}){
   const run = () => new Promise((resolve)=>{
     ui.modalBody.innerHTML=html;
-    ui.modalOverlay.classList.toggle("centered", !!center);
+    // Reset modal metadata on every open to avoid leaking previous modal state.
+    ui.modalBody.dataset.modalKind = "";
+    ui.modalBody.dataset.stationTileId = "";
+    ui.modalBody.dataset.autoCloseOnAction = "0";
+    ui.modalBody.dataset.cardDoneEventId = "";
+    ui.modalBody.dataset.cardViewerOnly = "0";
+    if(meta && typeof meta === "object"){
+      if(Object.prototype.hasOwnProperty.call(meta, "modalKind")) ui.modalBody.dataset.modalKind = String(meta.modalKind || "");
+      if(Object.prototype.hasOwnProperty.call(meta, "stationTileId")) ui.modalBody.dataset.stationTileId = String(meta.stationTileId || "");
+      if(Object.prototype.hasOwnProperty.call(meta, "autoCloseOnAction")) ui.modalBody.dataset.autoCloseOnAction = String(meta.autoCloseOnAction || "0");
+      if(Object.prototype.hasOwnProperty.call(meta, "cardDoneEventId")) ui.modalBody.dataset.cardDoneEventId = String(meta.cardDoneEventId || "");
+      if(Object.prototype.hasOwnProperty.call(meta, "cardViewerOnly")) ui.modalBody.dataset.cardViewerOnly = String(meta.cardViewerOnly || "0");
+    }
+    const forceCenter = !!center || window.matchMedia?.("(max-width: 1200px)")?.matches;
+    ui.modalOverlay.classList.toggle("centered", !!forceCenter);
     ui.modalOverlay.classList.remove("hidden");
     debugTrace("modal_open", { closable: !!closable, centered: !!center });
     playSfx("open_modal");
@@ -624,7 +657,7 @@ function showMoneyNotice(player, amount, reason = "") {
       settled = true;
       resolve(true);
     };
-    modal(html,{closable:false}).then(finish).catch(finish);
+    modal(html,{closable:false, meta:{ modalKind:"money", autoCloseOnAction:"0" }}).then(finish).catch(finish);
     setTimeout(()=>{
       let left = 10;
       const btn = document.getElementById("moneyNoticeBtn");
@@ -949,11 +982,31 @@ async function openRematchSettingsDialog(code){
     pm.then(()=>done(null)).catch(()=>done(null));
   });
 }
-async function showGameSummary(){
-  const rank=[...game.players].map((p)=>({p,...calcPlayerScore(p)})).sort((a,b)=>b.total-a.total);
+async function showGameSummary(opts={}){
+  const externalRank = Array.isArray(opts.externalRank) ? opts.externalRank : null;
+  const rank = externalRank
+    ? externalRank.map((x)=>({
+        p: { name: String(x.name||"玩家"), is_human: !x.isAI, cash: Number(x.cash||0), active: !!x.active },
+        assetValue: Number(x.assetValue||0),
+        total: Number(x.total||0)
+      }))
+    : [...game.players].map((p)=>({p,...calcPlayerScore(p)})).sort((a,b)=>b.total-a.total);
   const isOnline = !!window.__mp_mode_online;
   const isHostOnline = isOnline && !!window.__mp_is_host;
-  const canSingleRestart = !isOnline;
+  const canSingleRestart = !isOnline && !externalRank;
+  game.summaryShown = true;
+  if(isOnline && isHostOnline && !opts.skipBroadcast && typeof window.broadcastUiEvent === "function"){
+    window.broadcastUiEvent("game_summary", {
+      rank: rank.map((r)=>({
+        name: r.p.name,
+        isAI: !r.p.is_human,
+        cash: Number(r.p.cash || 0),
+        assetValue: Number(r.assetValue || 0),
+        total: Number(r.total || 0),
+        active: !!r.p.active
+      }))
+    });
+  }
   const html=`<div class="modal-inner"><div class="station-sheet-head"><div class="cn">游戏结算</div><div class="en">Match Summary</div></div><div class="summary-list">${rank.map((r,i)=>`<div class="summary-item"><div><b>#${i+1} ${r.p.name}</b> ${r.p.is_human?"":"（AI）"}</div><div>现金 ${money(r.p.cash)} ｜ 资产估值 ${money(r.assetValue)} ｜ 总分 ${money(r.total)}</div><div>状态：${r.p.active?"存活":"破产"}</div></div>`).join("")}</div><div class="station-close-wrap">${isHostOnline?'<button id="summaryRematch" class="station-close-btn" style="margin-bottom:8px;">再开一局（先改设置）</button>':""}${canSingleRestart?'<button id="summarySingleRestart" class="station-close-btn" style="margin-bottom:8px;">再来一局（可改设置）</button>':""}<button id="summaryClose" class="station-close-btn">关闭</button></div></div>`;
   const pm=modal(html,{closable:true});
   setTimeout(()=>{
@@ -1196,7 +1249,7 @@ function renderTokens(){
       token.style.background=p.color;
       token.style.left=`calc(${xy.x.toFixed(3)}% + ${dx.toFixed(2)}px)`;
       token.style.top=`calc(${xy.y.toFixed(3)}% + ${dy.toFixed(2)}px)`;
-      if(String(p.avatar||"").startsWith("data:image")){
+      if(isAvatarUrl(p.avatar)){
         token.innerHTML = `<img src="${p.avatar}" alt="${p.name}" class="token-avatar" />`;
       } else {
         token.textContent = initialOf(p.name);
@@ -1259,21 +1312,30 @@ async function openStationModal(tile,fromLanding,opts={}){
   const autoCloseSec = fromLanding ? Number(opts.autoCloseSec||10) : 0;
   let canBuy=false,canBuild=false,canMortgage=false,canRedeem=false;
   if(isProp(tile)){
-    const canActHere = isCurrentTile && !!p?.is_human && isLocalHumanPlayer(p);
+    const isLocalTurnPlayer = !!p?.is_human && isLocalHumanPlayer(p) && !game.over;
+    const canActHere = isCurrentTile && isLocalTurnPlayer;
     if(canActHere&&!own&&game.phase==="await_buy"&&game.pending?.tileId===tile.id&&p.cash>=tile.property.price) canBuy=true;
     if(canActHere&&own?.id===p.id&&game.phase==="await_build"&&game.pending?.tileId===tile.id){
       const next=tile.property.upgrade_levels.find((u)=>u.level===(tile.building_level||0)+1);
       if(next&&p.cash>=next.cost&&!tile.mortgaged) canBuild=true;
     }
-    if(own?.id===p.id&&!tile.mortgaged&&(tile.building_level||0)===0) canMortgage=true;
-    if(own?.id===p.id&&tile.mortgaged&&p.cash>=redeemCost(tile)) canRedeem=true;
-    if(opts.canBuy===true) canBuy = true;
-    if(opts.canBuild===true) canBuild = true;
-    if(opts.canMortgage===true) canMortgage = true;
-    if(opts.canRedeem===true) canRedeem = true;
+    if(isLocalTurnPlayer && own?.id===p.id&&!tile.mortgaged&&(tile.building_level||0)===0) canMortgage=true;
+    if(isLocalTurnPlayer && own?.id===p.id&&tile.mortgaged&&p.cash>=redeemCost(tile)) canRedeem=true;
+    if(opts.canBuy===true && canActHere) canBuy = true;
+    if(opts.canBuild===true && canActHere) canBuild = true;
+    if(opts.canMortgage===true && canActHere && own?.id===p?.id) canMortgage = true;
+    if(opts.canRedeem===true && canActHere && own?.id===p?.id) canRedeem = true;
   }
   const centerOnMobile = !!fromLanding && ["tile_start","tile_police_room","tile_water_meter","tile_temp_parking"].includes(String(tile?.id||""));
-  const pm=modal(stationSheet(tile,{canBuy,canBuild,canMortgage,canRedeem}),{closable:true, center:centerOnMobile});
+  const pm=modal(stationSheet(tile,{canBuy,canBuild,canMortgage,canRedeem}),{
+    closable:true,
+    center:centerOnMobile,
+    meta:{
+      modalKind:"station",
+      stationTileId:String(tile?.id || ""),
+      autoCloseOnAction:(fromLanding && (canBuy || canBuild)) ? "1" : "0"
+    }
+  });
   (async ()=>{
     const closeBtn = await waitForModalElement("stationCloseBtn");
     const closeNow = ()=>{
@@ -1341,7 +1403,32 @@ function sanitizeCardText(text){
   const out = lines.join("\n").trim();
   return out || "（无描述）";
 }
-function shouldKeepCard(card){ const t = cardText(card); const txt=`${t.title} ${t.desc}`; return t.keep || card.keep_in_hand===true || card.keep===true || /请保留|请保存|keep this card/i.test(txt); }
+function formatCardDescription(text){
+  const s = sanitizeCardText(text || "");
+  return s
+    .replace(/\s*(Tips[:：])/gi, "\n\n$1")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+}
+function escapeHtml(text){
+  return String(text || "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+function cardTextHtml(text){
+  return escapeHtml(text || "").replace(/\r?\n/g, "<br>");
+}
+function shouldKeepCard(card){
+  const t = cardText(card);
+  const txt=`${t.title} ${t.desc}`;
+  const id = String(card?.id || "");
+  const code = String(card?.code || "");
+  if(id === "chance_07" || code === "BJ2-JH-07") return true;
+  return t.keep || card.keep_in_hand===true || card.keep===true || /请保留|请保存|keep this card/i.test(txt);
+}
 function effectText(e){
   if(!e || typeof e!=="object") return "未知效果";
   if(e.op==="MONEY_CHANGE") return `现金变化 ${money(e.amount||0)}`;
@@ -1402,34 +1489,40 @@ function cardNeedsDice(card){
 async function openCardModal(deck,card,triggerPlayer,opts={}){
   const title=deck==="chance"?"机会牌":"命运牌";
   const raw=cardText(card);
-  const info={...raw,title:sanitizeCardText(raw.title),desc:sanitizeCardText(raw.desc)};
+  const info={...raw,title:sanitizeCardText(raw.title),desc:formatCardDescription(raw.desc)};
   const keep=shouldKeepCard(card);
   const needRoll=cardNeedsDice(card);
   const effectLines=describeEffects(card.effects||[]);
+  const doneEventId = String(opts.doneEventId || `${deck}:${card?.id||""}:${triggerPlayer?.id||""}:${Date.now()}`);
   if(opts.broadcast!==false && typeof window.broadcastUiEvent === "function"){
     window.broadcastUiEvent("card_reveal", {
       deck,
       card,
-      triggerPlayer: { id: triggerPlayer?.id || "", name: triggerPlayer?.name || "未知玩家" }
+      triggerPlayer: { id: triggerPlayer?.id || "", name: triggerPlayer?.name || "未知玩家" },
+      doneEventId
     });
   }
   const viewerOnly = !!opts.viewerOnly;
-  const html=`<div class="modal-inner"><div class="station-sheet-head"><div class="cn">${title}</div><div class="en">${card.code||""}</div><div class="sub">触发玩家：${triggerPlayer?.name||"未知玩家"}</div></div><div class="card-reveal flip" id="cardReveal"><div class="card-face"><div class="card-front">${deck==="chance"?"机会":"命运"}</div><div class="card-back"><h4>${info.title}</h4><p>${info.desc||"（无描述）"}</p><div class="card-effect-list"><div><b>完整效果：</b></div>${effectLines.length?effectLines.map((line)=>`<div>${line}</div>`).join(""):"<div>• 无效果</div>"}<div><b>${keep?"请保留此牌":"本牌不保留，结算后弃置"}</b></div></div></div></div></div><div class="station-close-wrap"><button id="cardCloseBtn" class="station-close-btn">${viewerOnly?"等待玩家操作":(needRoll?"摇骰结算":"关闭")}</button></div></div>`;
-  const p=modal(html,{closable:true});
+  const html=`<div class="modal-inner"><div class="station-sheet-head"><div class="cn">${title}</div><div class="en">${escapeHtml(card.code||"")}</div><div class="sub">触发玩家：${escapeHtml(triggerPlayer?.name||"未知玩家")}</div></div><div class="card-reveal flip" id="cardReveal"><div class="card-face"><div class="card-front">${deck==="chance"?"机会":"命运"}</div><div class="card-back"><h4>${escapeHtml(info.title)}</h4><p class="card-main-desc">${cardTextHtml(info.desc||"（无描述）")}</p><div class="card-effect-list"><div><b>完整效果：</b></div>${effectLines.length?effectLines.map((line)=>`<div>${escapeHtml(line)}</div>`).join(""):"<div>• 无效果</div>"}<div><b>${keep?"请保留此牌":"本牌不保留，结算后弃置"}</b></div></div></div></div></div><div class="station-close-wrap"><button id="cardCloseBtn" class="station-close-btn">${viewerOnly?"等待玩家操作":(needRoll?"摇骰结算":"关闭")}</button></div></div>`;
+  const p=modal(html,{
+    closable:true,
+    meta:{
+      modalKind:"card",
+      cardDoneEventId:doneEventId,
+      cardViewerOnly:viewerOnly ? "1" : "0"
+    }
+  });
   playSfx("card");
   setTimeout(()=>{
     requestAnimationFrame(()=>document.getElementById("cardReveal")?.classList.add("flip"));
     const btn=document.getElementById("cardCloseBtn");
     let left=10;
-    const actionText=viewerOnly?"等待玩家操作":(needRoll?"摇骰结算":"关闭");
+    const actionText=viewerOnly?"等待玩家结算":(needRoll?"摇骰结算":"关闭");
     const close=()=>{ if(!ui.modalOverlay.classList.contains("hidden")) ui.modalClose.click(); };
     if(btn){
       btn.textContent=`${actionText}（${left}s）`;
-      if(viewerOnly){
-        btn.disabled = true;
-      } else {
-        btn.addEventListener("click",close);
-      }
+      btn.disabled = false;
+      btn.addEventListener("click",close);
     }
     const timer=setInterval(()=>{
       if(ui.modalOverlay.classList.contains("hidden")){ clearInterval(timer); return; }
@@ -1440,6 +1533,9 @@ async function openCardModal(deck,card,triggerPlayer,opts={}){
     setTimeout(close, 10500);
   },120);
   await p;
+  if(!viewerOnly && opts.broadcastDone !== false && typeof window.broadcastUiEvent === "function"){
+    window.broadcastUiEvent("card_reveal_done", { doneEventId });
+  }
 }
 
 function draw(deck){ const d=game.decks[deck]; if(!d.length) return null; const c=d.shift(); d.push(c); return c; }
@@ -1544,7 +1640,11 @@ async function runEffect(actor,e,ctx={}){
     case "MONEY_CHANGE": addMoney(actor,e.amount||0,"卡牌效果"); break;
     case "MONEY_CHANGE_BY_DICE": { const r=await animateDice(e.dice||1); ctx.last=r.sum; addMoney(actor,r.sum*(e.multiplier||0),"卡牌掷骰"); break; }
     case "MONEY_CHANGE_BY_LAST_ROLL": addMoney(actor,(ctx.last||0)*(e.multiplier||0),"连带结算"); break;
-    case "MOVE_TO_TILE": await moveTo(actor,e.tile_id,!!e.grant_pass_reward,!!e.resolve_landing); break;
+    case "MOVE_TO_TILE": {
+      const shouldResolveLanding = e.resolve_landing !== false;
+      await moveTo(actor,e.tile_id,!!e.grant_pass_reward,shouldResolveLanding);
+      break;
+    }
     case "MOVE_STEPS": await moveSteps(actor,Number(e.steps)||0); break;
     case "SKIP_TURNS":
       await applySkipTurns(actor, e.turns || 0, {
@@ -1614,6 +1714,8 @@ async function runEffect(actor,e,ctx={}){
         pushLog(`${actor.name} 抽到外部查询牌：AI回合作废（无可用查询）`,"warn");
         break;
       }
+      grantTurnExtraSeconds(30, "外部查询");
+      hint(`${actor.name} 可用额外30秒查询国安进球数`);
       const v=Number(window.prompt("请输入查询值（如进球数）","0"));
       if(Number.isFinite(v)&&v>0) addMoney(actor,v*(e.multiplier||0),"外部数据");
       else pushLog(`${actor.name} 未输入有效查询值，本牌作废`,"warn");
@@ -1748,6 +1850,60 @@ async function moveReverseUntilStart(player){
     player._gotStartRewardThisMove = true;
   }
 }
+async function settleStationAfterCardMove(player){
+  const tile = game.tiles[player.position];
+  if(!tile || !isProp(tile)) return false;
+  const own = owner(tile);
+  const isLocalHuman = !!player.is_human && isLocalHumanPlayer(player);
+  const maybeBroadcastLanding = (actionFlags={})=>{
+    if(typeof window.broadcastUiEvent !== "function") return;
+    if(!player?.is_human) return;
+    window.broadcastUiEvent("station_landing", {
+      playerId: player.id,
+      tileId: tile?.id || "",
+      autoCloseSec: 10,
+      canBuy: !!actionFlags.canBuy,
+      canBuild: !!actionFlags.canBuild,
+      canMortgage: false,
+      canRedeem: false
+    });
+  };
+  if(!own){
+    let canBuyHere = false;
+    if(player.cash >= tile.property.price){
+      game.pending = { type:"buy", tileId:tile.id };
+      game.phase = "await_buy";
+      hint(`${player.name} 可在站点详情中购买 ${tZh(tile)}`);
+      canBuyHere = true;
+    } else {
+      game.phase = "await_end";
+    }
+    maybeBroadcastLanding({ canBuy: canBuyHere });
+    if(isLocalHuman) await openStationModal(tile, true, { autoCloseSec:10, canBuy:canBuyHere });
+    return true;
+  }
+  if(own.id === player.id){
+    const next = tile.property.upgrade_levels.find((u)=>u.level===((tile.building_level||0)+1));
+    let canBuildHere = false;
+    if(next && player.cash >= next.cost && !tile.mortgaged){
+      game.pending = { type:"build", tileId:tile.id };
+      game.phase = "await_build";
+      hint(`${player.name} 可在站点详情中建造`);
+      canBuildHere = true;
+    } else {
+      game.phase = "await_end";
+    }
+    maybeBroadcastLanding({ canBuild: canBuildHere });
+    if(isLocalHuman) await openStationModal(tile, true, { autoCloseSec:10, canBuild:canBuildHere });
+    return true;
+  }
+  const fee = rent(tile);
+  if(fee > 0) pay(player, own, fee, `${tZh(tile)} 过路费`);
+  game.phase = "await_end";
+  maybeBroadcastLanding();
+  if(isLocalHuman) await openStationModal(tile,true,{autoCloseSec:10});
+  return true;
+}
 
 async function resolveLanding(player){
   let tile=game.tiles[player.position];
@@ -1822,6 +1978,7 @@ async function resolveLanding(player){
     pushLog(`${player.name} 触发${tile.type==="chance"?"机会":"命运"}格`,"card");
     const deck=tile.type==="chance"?"chance":"fate";
     const card=draw(deck);
+    let settledStation = false;
     try{
       if(card){
         const info=cardText(card);
@@ -1830,12 +1987,21 @@ async function resolveLanding(player){
         await openCardModal(deck,card,player);
         if(keep){ player.hand.unshift({id:card.id,deck,code:card.code||"",title:sanitizeCardText(info.title),desc:sanitizeCardText(info.desc)}); if(player.hand.length>10) player.hand=player.hand.slice(0,10); }
         await runEffects(player,card.effects||[]);
+        settledStation = await settleStationAfterCardMove(player);
       }
     } catch(err){
       console.error(err);
       pushLog(`${player.name} 卡牌结算异常，已跳过剩余效果`, "warn");
     } finally {
-      game.phase="await_end";
+      if(typeof window.broadcastUiEvent === "function"){
+        window.broadcastUiEvent("card_resolved", {
+          triggerPlayerId: player.id,
+          deck
+        });
+      }
+      if(!settledStation && !["await_buy","await_build","await_end","game_over"].includes(String(game.phase||""))){
+        game.phase="await_end";
+      }
     }
     return;
   }
@@ -2026,8 +2192,8 @@ async function onRoll(){
     ensureTurnTimer();
   }
 }
-function buyPending(){ const p=cp(); if(game.phase!=="await_buy"||!game.pending||game.pending.type!=="buy") return; const tile=tById(game.pending.tileId); if(!tile||!isProp(tile)||owner(tile)||p.cash<tile.property.price) return; const cost=tile.property.price; p.cash-=cost; enqueueMoneyNotice(p,-cost,`购买${tZh(tile)}`); if(p.cash<0){ bankrupt(p); return; } assign(tile,p,true); playSfx("buy"); game.pending=null; game.phase="await_end"; pushLog(`${p.name} 购买了 ${tZh(tile)}，花费 ${money(cost)}`,"buy"); if(ui.modalOverlay && !ui.modalOverlay.classList.contains("hidden")) ui.modalClose.click(); renderControls(); render(); ensureTurnTimer(); }
-function buildPending(){ const p=cp(); if(game.phase!=="await_build"||!game.pending||game.pending.type!=="build") return; const tile=tById(game.pending.tileId); if(!tile||!isProp(tile)||tile.mortgaged||owner(tile)?.id!==p.id) return; const next=tile.property.upgrade_levels.find((u)=>u.level===(tile.building_level||0)+1); if(!next||p.cash<next.cost) return; const label=upgradeLabel(next.level,next.name); addMoney(p,-next.cost,`建造${label}`); tile.building_level=next.level; playSfx("build"); game.pending=null; game.phase="await_end"; pushLog(`${p.name} 在 ${tZh(tile)} 建造：${label}`,"build"); renderControls(); render(); ensureTurnTimer(); }
+function buyPending(){ const p=cp(); if(game.phase!=="await_buy"||!game.pending||game.pending.type!=="buy") return; const tile=tById(game.pending.tileId); if(!tile||!isProp(tile)||owner(tile)||p.cash<tile.property.price) return; const cost=tile.property.price; p.cash-=cost; enqueueMoneyNotice(p,-cost,`购买${tZh(tile)}`); if(p.cash<0){ bankrupt(p); return; } assign(tile,p,true); playSfx("buy"); game.pending=null; game.phase="await_end"; pushLog(`${p.name} 购买了 ${tZh(tile)}，花费 ${money(cost)}`,"buy"); if(ui.modalOverlay && !ui.modalOverlay.classList.contains("hidden") && String(ui.modalBody?.dataset?.modalKind||"")==="station"){ if(typeof ui.modalOverlay._closeModal==="function") ui.modalOverlay._closeModal(); else ui.modalClose.click(); } if(typeof window.broadcastUiEvent === "function") window.broadcastUiEvent("station_action_done", { playerId:p.id, action:"buy", tileId:tile.id }); renderControls(); render(); ensureTurnTimer(); }
+function buildPending(){ const p=cp(); if(game.phase!=="await_build"||!game.pending||game.pending.type!=="build") return; const tile=tById(game.pending.tileId); if(!tile||!isProp(tile)||tile.mortgaged||owner(tile)?.id!==p.id) return; const next=tile.property.upgrade_levels.find((u)=>u.level===(tile.building_level||0)+1); if(!next||p.cash<next.cost) return; const label=upgradeLabel(next.level,next.name); addMoney(p,-next.cost,`建造${label}`); tile.building_level=next.level; playSfx("build"); game.pending=null; game.phase="await_end"; pushLog(`${p.name} 在 ${tZh(tile)} 建造：${label}`,"build"); if(ui.modalOverlay && !ui.modalOverlay.classList.contains("hidden") && String(ui.modalBody?.dataset?.modalKind||"")==="station"){ if(typeof ui.modalOverlay._closeModal==="function") ui.modalOverlay._closeModal(); else ui.modalClose.click(); } if(typeof window.broadcastUiEvent === "function") window.broadcastUiEvent("station_action_done", { playerId:p.id, action:"build", tileId:tile.id }); renderControls(); render(); ensureTurnTimer(); }
 function playerLatencyInfo(p){
   if(!window.__mp_mode_online || !p?.is_human || !p.client_id || p.client_id==="AI") return null;
   const ms = Number(game.onlineLatencyByClientId?.[p.client_id]);
@@ -2106,7 +2272,26 @@ function render(){
     ui.diceSum.textContent = `点数：${game.lastRoll.vals.join("+")}=${game.lastRoll.sum}`;
   }
   if(ui.actionHint) ui.actionHint.textContent = computedHintText();
+  syncActionStationModal();
   renderActor(); renderPlayers(); renderWallet(); renderTokens(); renderControls(); renderTimer(); renderLogs();
+  if(game.over && game.phase==="game_over" && !game.summaryShown){
+    game.summaryShown = true;
+    showGameSummary({ skipBroadcast:true }).catch(()=>{ game.summaryShown = false; });
+  }
+}
+
+function syncActionStationModal(){
+  if(!ui.modalOverlay || ui.modalOverlay.classList.contains("hidden")) return;
+  if(String(ui.modalBody?.dataset?.modalKind||"") !== "station") return;
+  if(String(ui.modalBody?.dataset?.autoCloseOnAction||"") !== "1") return;
+  const tileId = String(ui.modalBody?.dataset?.stationTileId || "");
+  if(!tileId) return;
+  const p = cp();
+  const canKeepBuy = game.phase==="await_buy" && game.pending?.tileId===tileId && !!p?.is_human && isLocalHumanPlayer(p) && game.tiles?.[p.position]?.id===tileId;
+  const canKeepBuild = game.phase==="await_build" && game.pending?.tileId===tileId && !!p?.is_human && isLocalHumanPlayer(p) && game.tiles?.[p.position]?.id===tileId;
+  if(canKeepBuy || canKeepBuild) return;
+  if(typeof ui.modalOverlay._closeModal === "function") ui.modalOverlay._closeModal();
+  else ui.modalClose.click();
 }
 
 let remoteDiceAnimToken = 0;
@@ -2215,24 +2400,65 @@ function handleUiEvent(event,payload={}){
     if(!card || typeof card !== "object") return;
     const who = findPlayerForUiEvent(payload.triggerPlayer || {});
     const viewerOnly = !isLocalHumanPlayer(who);
-    openCardModal(deck, card, who, { broadcast:false, viewerOnly }).catch(console.error);
+    openCardModal(deck, card, who, { broadcast:false, viewerOnly, doneEventId: payload.doneEventId || "" }).catch(console.error);
+    return;
+  }
+  if(event==="card_reveal_done"){
+    // Viewer card modal now has its own 10s countdown and manual close.
+    return;
+  }
+  if(event==="card_resolved"){
+    // Keep viewer card modal visible by its own countdown; do not force-close here.
+    return;
+  }
+  if(event==="station_action_done"){
+    const target = game.players.find((x)=>x.id===payload.playerId);
+    if(target && isLocalHumanPlayer(target) && ui.modalOverlay && !ui.modalOverlay.classList.contains("hidden") && String(ui.modalBody?.dataset?.modalKind||"")==="station"){
+      if(typeof ui.modalOverlay._closeModal === "function") ui.modalOverlay._closeModal();
+      else ui.modalClose.click();
+    }
     return;
   }
   if(event==="station_landing"){
-    const p = cp();
     const local = game.players.find((x)=>x.id===payload.playerId);
     if(!local || !isLocalHumanPlayer(local)) return;
-    if(!p || p.id !== local.id) return;
-    const t = tById(payload.tileId);
-    if(!t) return;
-    if(ui.modalOverlay && !ui.modalOverlay.classList.contains("hidden")) return;
-    openStationModal(t, true, {
-      autoCloseSec: Number(payload.autoCloseSec || 10),
-      canBuy: !!payload.canBuy,
-      canBuild: !!payload.canBuild,
-      canMortgage: !!payload.canMortgage,
-      canRedeem: !!payload.canRedeem
-    }).catch(console.error);
+    const wantTileId = String(payload.tileId || "");
+    let tries = 0;
+    const openWhenReady = ()=>{
+      const t = tById(wantTileId);
+      if(!t) return;
+      if(ui.modalOverlay && !ui.modalOverlay.classList.contains("hidden")) return;
+      const onTile = game.tiles?.[Number(local.position)]?.id === wantTileId;
+      const phaseOk = ["await_buy","await_build","await_end"].includes(String(game.phase || ""));
+      if(onTile && phaseOk){
+        openStationModal(t, true, {
+          autoCloseSec: Number(payload.autoCloseSec || 10),
+          canBuy: !!payload.canBuy,
+          canBuild: !!payload.canBuild,
+          canMortgage: false,
+          canRedeem: false
+        }).catch(console.error);
+        return;
+      }
+      tries += 1;
+      if(tries <= 10){
+        setTimeout(openWhenReady, 120);
+        return;
+      }
+      openStationModal(t, true, {
+        autoCloseSec: Number(payload.autoCloseSec || 10),
+        canBuy: !!payload.canBuy,
+        canBuild: !!payload.canBuild,
+        canMortgage: false,
+        canRedeem: false
+      }).catch(console.error);
+    };
+    openWhenReady();
+    return;
+  }
+  if(event==="game_summary"){
+    const rows = Array.isArray(payload.rank) ? payload.rank : [];
+    showGameSummary({ externalRank: rows, skipBroadcast: true }).catch(console.error);
     return;
   }
   if(event==="mortgage_rescue_prompt"){
@@ -2362,6 +2588,7 @@ async function startGame(opts = {}){
   game.players=names.map((name,i)=>({ id:`p${i+1}`, name, is_human:i===0, avatar:(i===0 ? (currentUser?.avatar || "") : ""), color:PLAYER_COLORS[i%PLAYER_COLORS.length], cash:game.rule.starting_cash, position:0, properties:new Set(), hand:[], skip_turns:0, temp_rules:[], reverse:false, active:true }));
   game.idx=0; game.round=1; game.phase="await_roll"; game.pending=null; game.logs=[]; game.over=false; game.direction=1; game.directionChosen=false;
   game.remoteRescue = null;
+  game.summaryShown = false;
   if(randomizeOrder) randomizeTurnOrder();
   game.matchEndAt = null;
   game.viewPlayerId = null;
@@ -2604,6 +2831,12 @@ function setOnlineLatencyMap(map){
   game.onlineLatencyByClientId = (map && typeof map === "object") ? { ...map } : {};
   if(!ui.gameRoot.classList.contains("hidden")) renderPlayers();
 }
+function closeActiveModal(){
+  if(ui.modalOverlay && !ui.modalOverlay.classList.contains("hidden")){
+    if(typeof ui.modalOverlay._closeModal === "function") ui.modalOverlay._closeModal();
+    else ui.modalClose.click();
+  }
+}
 
 Object.assign(window,{
   game,
@@ -2627,6 +2860,8 @@ Object.assign(window,{
   handleUiEvent,
   handleRemoteRescueAction,
   setOnlineLatencyMap,
+  closeActiveModal,
+  showGameSummary,
   debugTrace,
   playSfx,
   ensureAudio,
