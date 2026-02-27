@@ -19,6 +19,9 @@ data/
 # Claude Code local config
 .claude/
 
+# Large binary files
+*.pdf
+
 # Build/cache
 dist/
 coverage/
